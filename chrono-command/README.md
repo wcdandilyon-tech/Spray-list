@@ -82,8 +82,9 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
   | Mythical | 3% | 5 | Blood of Titans (+30% ATK and HP), Phoenix Banner (fallen soldiers get back up once), Strategic Genius (faster special meters) |
   | Divine | 1% | 4 | Divine Mandate (+60% ATK and HP, +15% attack speed), Eternal Empire, Wrath of the Heavens, Golden Age |
 
-  A tier with nothing left to take falls to the nearest tier below. The odds show on the War Council and the Doctrines
-  page; cards are coloured by tier (Divine glows gold) and owned doctrines are listed rarest first. When a Divine
+  A tier with nothing left to take falls to the nearest tier below. The game shows the tiers in order as coloured chips
+  on the War Council and the Doctrines page, without the chances; cards are coloured by tier (Divine glows gold) and
+  owned doctrines are listed rarest first. When a Divine
   doctrine turns up among the offers, a heavenly chime plays, the council flashes gold and Nib Nub reacts above it
   (his line changes with his mood through the story; the chime follows the Sound setting, Nib Nub his chat setting). In bot tests a typical
   run gets about 6% further in four hours with the new tiers, and lucky runs that draw a Mythical or Divine early go much
@@ -185,10 +186,14 @@ on coloured rings and the enemy leader fights at double size. Vehicles, animals 
 horsemen carrying the era's rider, siege engines, cannons, landships, tanks, planes, helicopters, drones, hoverbikes and
 mechs. Each has moving frames (legs, wheels, tracks or rotors) and a firing frame, and leaves a wreck where it falls.
 
-**Hand-made characters.** A leader can swap the generated figure for a hand-drawn sprite sheet. Two have so far, both
-from their character bibles: the Neanderthal Chief (`img/leaders/neanderthal/`: idle, walk, run, jump, hit, knock-out,
-Club Smash and Cave Bear Ambush) and Ka the Firekeeper (`img/leaders/firekeeper/`: the same rows with his Coal Hurl
-attack and Wildfire special). Each sheet has eight rows of 112x96 cells facing left, with a round portrait beside it.
+**Hand-made characters.** A leader can swap the generated figure for a hand-drawn sprite sheet. Three have so far,
+all from their character bibles: the Neanderthal Chief (`img/leaders/neanderthal/`: idle, walk, run, jump, hit,
+knock-out, Club Smash and Cave Bear Ambush), Ka the Firekeeper (`img/leaders/firekeeper/`: the same rows with his Coal
+Hurl attack and Wildfire special) and the Mammoth Mother (`img/leaders/mammothmother/`, the first female leader, with
+more frames: 61 in all, her Tusk Thrust attack and a 16-frame Ivory Avalanche with its Tusk Eruption follow-up; the
+four eruption frames come from her special's GIF, put back on her sheet's palette). Each sheet has eight rows of
+112x96 cells facing left, with a round portrait beside it. Their walk and run rows are drawn with the planted foot
+sliding forward, which reads as walking backwards, so those rows play back to front (a fifth value in the row).
 Each one is a single entry in `CW.CUSTOM` in `js/data.js`: the sheet and portrait paths, the cell size, the ground line and body centre
 in the cell, the head height, which of their specials gets the special row, and for every row its index, frame count,
 frames per second and whether it loops. The battle picks the row from what the leader is doing: walk or run when moving
@@ -208,6 +213,9 @@ The Chief's Cave Bear Ambush sends a spirit cave bear after the charge: icy blue
 and stampedes straight across the field at 150 field units a second along a lane 32 wide, mauling every foe on foot it
 reaches once (15% of their health, leaders 3%, growing with his stars and prestige), knocking them back and stunning
 them, and leaving claw marks in the ground. Its kills count as special kills. The enemy Chief's bear charges your army.
+The Mammoth Mother's Ivory Avalanche is followed by Tusk Eruption, as approved in her character bible: once the
+avalanche has struck, curved ivory tusks burst out of the ground under every enemy it stunned for a second hit of 15%
+of their health (leaders 3%, growing with her stars and prestige), then crumble into shards.
 
 Body frames are the base sheet's 48x52 cell with a margin (16 px on each side, 8 on top) so raised swords, long spears
 and rifles, tall hats, crowns and horns are drawn in full; the figure keeps its place in the frame. Vehicles and animals

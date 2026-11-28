@@ -1350,7 +1350,8 @@
     const im = customImg[id];
     if (!C || !im) return null;
     const r = C.rows[CUSTOM_ANIM[move] || 'idle'] || C.rows.idle;
-    const n = ((i % r[1]) + r[1]) % r[1];
+    let n = ((i % r[1]) + r[1]) % r[1];
+    if (r[4]) n = r[1] - 1 - n; // a row drawn back to front plays reversed
     const key = id + move + n + (faceLeft ? 'L' : 'R');
     let c = customCache.get(key);
     if (c) return c;

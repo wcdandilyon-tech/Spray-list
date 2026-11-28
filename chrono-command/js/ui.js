@@ -392,6 +392,7 @@
     ents.clear();
     for (const q of B.ents) ents.set(q.id, q);
     booms.length = 0;
+    tusks.length = 0;
     parts.length = 0;
     nums.length = 0;
   }
@@ -521,6 +522,10 @@
         }
         burst(c.x, c.y, q.isBoss ? 18 : 4, q.side === 'e' ? '#c8c0b0' : '#9ad8ff');
         if (!q.isHero) bakeBody(q);
+      } else if (e.k === 'tusk') {
+        // Tusk Eruption: a crack in the ground and three ivory tusks bursting up under the enemy
+        tusks.push({ kind: 'tusk', x: e.x, z: e.z, air: false, t: 0 });
+        scorch(e.x, e.z, 3);
       } else if (e.k === 'maul') {
         // the spirit bear's swipe: a spray of frost and claw marks torn into the ground
         const P = proj(e.x, e.z);
@@ -1079,6 +1084,48 @@
   // ---- fire left on the ground (Ka's Wildfire): a glowing strip of scorched earth with flames standing on it, sorted
   // in among the soldiers so the ones in front hide those behind. The wall races out, flickers, and dies down at the end.
   const FLAME = ['#6a1408', '#c8320e', '#f26a14', '#ffb02a', '#fff2a8'];
+  // ---- Tusk Eruption: tusks rise fast, hold, then crumble into ivory shards; sorted in among the soldiers
+  const tusks = [];
+  const IVORY = ['#fffaec', '#e8e0c8', '#c8bc9c', '#8e8268', '#3e3628'];
+  function tuskTick(dt) {
+    for (let i = tusks.length - 1; i >= 0; i--) {
+      const o = tusks[i];
+      o.t += dt;
+      if (o.t > 0.75) {
+        tusks.splice(i, 1);
+        continue;
+      }
+      o._P = proj(o.x, o.z + 0.5);
+      if (o.t > 0.5 && !o.shards) {
+        o.shards = true;
+        burst(o._P.x, o._P.y - 8 * o._P.s, 6, IVORY[1]);
+        burst(o._P.x, o._P.y - 5 * o._P.s, 3, IVORY[0]);
+      }
+      order.push(o);
+    }
+  }
+  function drawTusk(o) {
+    const P = o._P;
+    const rise = Math.min(1, o.t / 0.12);
+    const fall = o.t > 0.5 ? Math.max(0, 1 - (o.t - 0.5) / 0.25) : 1;
+    const k = rise * fall;
+    if (k <= 0) return;
+    // three tusks: a tall one in the middle, two shorter ones curving outwards
+    for (const [dx, hh, lean] of [[-4, 11, -1], [4, 10, 1], [0, 16, 0.35]]) {
+      const h = hh * P.s * k;
+      const steps = Math.max(3, Math.round(h * 2));
+      for (let j = 0; j < steps; j++) {
+        const u = j / steps;
+        const w = (3.2 - 2.6 * u) * P.s;
+        const x = P.x + dx * P.s + lean * u * u * 5 * P.s;
+        const y = P.y - u * h;
+        R(x - w / 2 - 0.5, y - h / steps, w + 1, h / steps + 0.5, IVORY[4]);
+        R(x - w / 2, y - h / steps, w, h / steps + 0.5, u > 0.8 ? IVORY[0] : j % 3 === 0 ? IVORY[2] : IVORY[1]);
+        R(x + w * 0.15, y - h / steps, w * 0.35, h / steps + 0.5, IVORY[3]);
+      }
+    }
+    R(P.x - 8 * P.s, P.y - 0.5, 16 * P.s, 1, IVORY[4]);
+  }
   function fireGround(B, dt, t) {
     for (const f of B.zones) {
       if (f.kind === 'bear') {
@@ -1251,6 +1298,7 @@
       }
     }
     if (B.zones && B.zones.length) fireGround(B, dt, t);
+    if (tusks.length) tuskTick(dt);
     for (const q of order) if (q.alive) drawShadow(q, B);
     if (B.phase === 'deploy' || B.ft < 3) {
       for (const q of order)
@@ -1262,6 +1310,7 @@
       if (q.kind === 'unit') drawUnit(q, t, B);
       else if (q.kind === 'flame') drawFlame(q, t);
       else if (q.kind === 'bear') drawBear(q, t);
+      else if (q.kind === 'tusk') drawTusk(q);
       else drawHero(q, t, B);
     }
     drawProj(B);
@@ -2223,7 +2272,8 @@
   }
 
   // the chance of each rarity for every War Council offer, as coloured chips
-  const tierOdds = () => `<div class="odds">${CW.RARITY.map((n, r) => `<span class="doc r${r}"><span class="rar">${n} ${CW.RARITY_ODDS[r]}%</span></span>`).join('')}</div>`;
+  // the rarity tiers in order, from most common to rarest, as coloured chips (no numbers shown)
+  const tierOdds = () => `<div class="odds">${CW.RARITY.map((n, r) => `<span class="doc r${r}"><span class="rar">${n}</span></span>`).join('')}</div>`;
   function openCouncil() {
     if (!S().council) return;
     picker = null;
@@ -2536,7 +2586,7 @@
     defeat: ['Ouch! Shake it off, Commander.', 'Nib Nub covered his eyes for that one.', 'Even the greatest leaders lose sometimes. Train up and try again!', 'Do not worry. More gold, more soldiers, more fun. We will get them next time!', 'Hmm. Maybe recruit a few more soldiers? Just an idea from Nib Nub.', 'That enemy was strong. But you will be stronger!'],
     special: ['Kaboom! That was {sp}!', 'Nice {sp}, {name}!', '{sp}! Nib Nub did not see that coming.', "Ooh, sparkly. That was {name}'s {sp}.", 'Did you see that? {sp}! Again, again!'],
     foeSpecial: ['Uh oh! {name} used {sp}!', 'Watch out, Commander! That was {sp}.', 'Hey, no fair, {name}!', '{sp}?! Nib Nub felt that one in his antennae.'],
-    divine: ['Whoa! A Divine doctrine! Nib Nub has only ever seen one in a museum.', 'Is that... glowing? {doc}! Pick it, pick it, pick it!', "A Divine doctrine! Nib Nub's antennae are tingling all the way to the tips!", 'Gold! Shiny! Divine! Nib Nub needs to sit down.', '{doc}?! Commander, that only shows up once in a hundred tries!'],
+    divine: ['Whoa! A Divine doctrine! Nib Nub has only ever seen one in a museum.', 'Is that... glowing? {doc}! Pick it, pick it, pick it!', "A Divine doctrine! Nib Nub's antennae are tingling all the way to the tips!", 'Gold! Shiny! Divine! Nib Nub needs to sit down.', '{doc}?! Commander, that almost never shows up!'],
     divineS: ["A Divine doctrine. Beginner's luck, Commander. Take it before it notices.", "{doc}. Nib Nub found one of those once. Nib Nub's was shinier."],
     divineP: ['A Divine doctrine. Even Nib Nub is impressed, and Nib Nub is never impressed.', '{doc}? The universe is showing off for you. Nib Nub allows it.'],
     divineA: ['Divine! Even the Controller of the Infinite Universe does not see these often.', '{doc}! Quick, take it before the timeline breaks again.'],

@@ -1325,7 +1325,8 @@
         break;
       case 'charge': {
         const s2 = live.slice().sort((a, b) => (side === 'a' ? a.x - b.x : b.x - a.x));
-        s2.slice(0, Math.max(1, Math.ceil(s2.length * 0.4))).forEach((q) => {
+        B.charged = s2.slice(0, Math.max(1, Math.ceil(s2.length * 0.4)));
+        B.charged.forEach((q) => {
           hurtPct(q, (big(q) ? 0.08 : 0.55) * k, side);
           if (q.alive) q.stun = Math.max(q.stun, big(q) ? 0.6 : 1.5);
         });
@@ -1404,6 +1405,11 @@
     const dir = side === 'a' ? 1 : -1;
     const x = src ? src.x : side === 'a' ? FX * 0.45 : FX * 0.55;
     const z = src ? src.z : FZ / 2;
+    if (lf.kind === 'erupt') {
+      const targets = (B.charged || []).filter((q) => q.alive && q.stun > 0);
+      B.zones.push({ id: eid++, kind: 'erupt', side, lid, targets, delay: lf.delay, pct: lf.pct * k, lead: lf.lead * k, t: 0 });
+      return;
+    }
     if (lf.kind === 'bear') {
       B.zones.push({ id: eid++, kind: 'bear', side, lid, x, x0: x, z, dir, half: lf.half, speed: lf.speed, pct: lf.pct * k, lead: lf.lead * k, knock: lf.knock, stun: lf.stun, hit: new Set(), t: 0 });
       return;
@@ -1444,6 +1450,24 @@
       const f = B.zones[i];
       if (f.kind === 'bear') {
         if (bearTick(f, dt)) B.zones.splice(i, 1);
+        continue;
+      }
+      if (f.kind === 'erupt') {
+        // Tusk Eruption: once the avalanche has struck, tusks burst up under everyone it stunned
+        f.t += dt;
+        if (f.t < f.delay) continue;
+        for (const q of f.targets) {
+          if (!q.alive) continue;
+          q.hp -= q.maxHp * (big(q) ? f.lead : f.pct);
+          q.flash = 1;
+          if (B.fx.length < 400) B.fx.push({ k: 'tusk', x: q.x, z: q.z });
+          if (q.hp <= 0) {
+            q.hp = 0;
+            q.alive = false;
+            onDeath(q, null, true);
+          }
+        }
+        B.zones.splice(i, 1);
         continue;
       }
       f.t -= dt;
@@ -1498,6 +1522,7 @@
   CW.specialText = (sp) => {
     const lf = sp.lid && CW.LINGER && CW.LINGER[sp.lid + ':' + sp.name];
     if (!lf) return STXT[sp.t](sp.k);
+    if (lf.kind === 'erupt') return STXT[sp.t](sp.k) + `. Then Tusk Eruption: tusks burst out of the ground under every enemy it stunned, for a second hit of ${pcS(lf.pct * sp.k)} of their health (leaders ${pcS(lf.lead * sp.k)})`;
     if (lf.kind === 'bear') return STXT[sp.t](sp.k) + `. A spirit cave bear then stampedes straight through the enemy lines: everyone in its path loses ${pcS(lf.pct * sp.k)} of their health (leaders ${pcS(lf.lead * sp.k)}), is knocked back and stunned`;
     return STXT[sp.t](sp.k) + `. A wall of fire stays on the ground for ${lf.t} seconds: anyone who touches it loses ${pcS(lf.pct * sp.k)} of their health every second (leaders ${pcS(lf.lead * sp.k)})`;
   };

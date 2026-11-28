@@ -1450,15 +1450,24 @@
     neanderthal: {
       sheet: 'img/leaders/neanderthal/sheet.png', portrait: 'img/leaders/neanderthal/portrait.png',
       cell: [112, 96], ground: 84, cx: 64, head: 21, special: 0,
-      rows: { idle: [0, 4, 6, 1], walk: [1, 6, 10, 1], run: [2, 6, 12, 1], jump: [3, 4, 8, 0], hit: [4, 2, 8, 0], ko: [5, 4, 6, 0], attack: [6, 6, 12, 0], special: [7, 8, 12, 0] },
+      rows: { idle: [0, 4, 6, 1], walk: [1, 6, 10, 1, 1], run: [2, 6, 12, 1, 1], jump: [3, 4, 8, 0], hit: [4, 2, 8, 0], ko: [5, 4, 6, 0], attack: [6, 6, 12, 0], special: [7, 8, 12, 0] },
     },
     // Ka the Firekeeper (character bible, approved base design v1): Coal Hurl attack, Wildfire special
     firekeeper: {
       sheet: 'img/leaders/firekeeper/sheet.png', portrait: 'img/leaders/firekeeper/portrait.png',
       cell: [112, 96], ground: 85, cx: 63, head: 18, special: 0,
-      rows: { idle: [0, 4, 6, 1], walk: [1, 6, 10, 1], run: [2, 6, 12, 1], jump: [3, 4, 8, 0], hit: [4, 2, 8, 0], ko: [5, 4, 6, 0], attack: [6, 6, 12, 0], special: [7, 8, 10, 0] },
+      rows: { idle: [0, 4, 6, 1], walk: [1, 6, 10, 1, 1], run: [2, 6, 12, 1, 1], jump: [3, 4, 8, 0], hit: [4, 2, 8, 0], ko: [5, 4, 6, 0], attack: [6, 6, 12, 0], special: [7, 8, 10, 0] },
+    },
+    // The Mammoth Mother (character bible, approved base design v8, the female style template): Tusk Thrust attack,
+    // Ivory Avalanche special with its Tusk Eruption follow-up (16 frames)
+    mammothmother: {
+      sheet: 'img/leaders/mammothmother/sheet.png', portrait: 'img/leaders/mammothmother/portrait.png',
+      cell: [112, 96], ground: 85, cx: 65, head: 22, special: 0,
+      rows: { idle: [0, 6, 7, 1], walk: [1, 8, 12, 1, 1], run: [2, 8, 14, 1, 1], jump: [3, 6, 10, 0], hit: [4, 3, 10, 0], ko: [5, 6, 8, 0], attack: [6, 8, 14, 0], special: [7, 16, 12, 0] },
     },
   };
+  // each row is [row in the sheet, frames, frames per second, loops, reversed]: the walk and run rows of these sheets
+  // are drawn with the planted foot sliding forward, so they play back to front to walk forwards
 
   // specials with something of their own on the battlefield ('leader:special'), on top of what their kind does:
   // - fire: a strip of burning ground running ahead of the leader. len and half are field units (how far ahead it runs,
@@ -1470,6 +1479,9 @@
   CW.LINGER = {
     'firekeeper:Wildfire': { kind: 'fire', t: 5, len: 60, half: 15, pct: 0.05, lead: 0.01 },
     'neanderthal:Cave Bear Ambush': { kind: 'bear', speed: 150, half: 16, pct: 0.15, lead: 0.03, knock: 14, stun: 1.5 },
+    // - erupt: tusks burst out of the ground under every enemy the special stunned, delay seconds later, for a second
+    //   hit of pct / lead of their health (times the special's power: 15% / 3% at its base strength)
+    'mammothmother:Ivory Avalanche': { kind: 'erupt', delay: 0.85, pct: 0.12, lead: 0.024 },
   };
 
   // where each class leads best: fighters at the front, thinkers behind the army

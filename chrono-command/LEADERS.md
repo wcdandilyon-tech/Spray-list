@@ -71,7 +71,7 @@ A legendary matriarch of the mammoth hunters, remembered in the painted handprin
 - **Ivory Spears** (third attribute): +9% chance of critical hits
 
 **Special moves**
-- **Ivory Avalanche** (charge, 100% meter; starts unlocked): The nearest 40% of the enemy army loses 69% health and is stunned
+- **Ivory Avalanche** (charge, 100% meter; starts unlocked): The nearest 40% of the enemy army loses 69% health and is stunned. Then Tusk Eruption: tusks burst out of the ground under every enemy it stunned, for a second hit of 15% of their health (leaders 3%)
 - **Matriarch's Call** (reinforce, 90% meter; prestige 1: defeat 100 heavy units (siege, tanks, mechs)): Reinforcements: 19% more soldiers of your best infantry join the battle
 - **Stampede Dust** (stun, 70% meter; prestige 2: defeat 1,000 heavy units (siege, tanks, mechs)): Every enemy is stunned for 3 seconds (leaders for 1)
 
