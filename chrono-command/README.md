@@ -167,7 +167,12 @@ reached. Later eras and the mystery leaders stay secret until you get there.
 The battlefield fills the whole screen on every device. A slim bar on top shows the era, stage and resources; the dock at
 the bottom holds your leaders (tap one to fire their special, press and hold to read it), the next-leader tracker and a six-button bar: **Army**, **Team**
 (commanders, positions, specials and prestige), **Codex** (the leaders you have found, searchable, with their attributes,
-specials and prestige goals), **Doctrines**, **Rift** and **Settings** (auto-advance, auto specials, camera zoom, sound, saves). Held upright, the
+specials and prestige goals), **Doctrines**, **Rift** and **Settings** (auto-advance, auto specials, camera zoom, sound, saves). The menus
+are kept short: with Auto-build on, the Army page only shows how many of each soldier march in (turn it off for the
+−/+ buttons), each unit card shows just its unlocked attribute slots, and the leaders-in-the-ranks box appears only
+once it unlocks. Team cards show each leader's bonuses and the special they use, with their other specials and prestige
+folded away underneath (it opens by itself when a prestige is ready). Settings come in three groups (Battle, Nib Nub,
+Save), and Nib Nub's Guide (his face in the top corner, or Settings) lists only the pages he has taught so far. Held upright, the
 battle zooms in a little and the era's scene carries on above and below it; turned sideways, the console shrinks to one
 slim row along the bottom and the menus open as a side drawer.
 

@@ -1596,6 +1596,16 @@
     if (!el.sheet.hidden && tab === 'command') renderPanel();
   }
   // the Commanders sheet: full cards with each leader's attributes
+  // a Team card's specials: the one in use, with the rest (and prestige) folded away until you open them
+  const spOpen = new Set(); // Team cards whose specials list you opened stay open when the page refreshes
+  function teamSpecials(lid) {
+    const sp = CW.special(lid);
+    const all = CW.specials(lid);
+    const open = all.filter((x) => x.unlocked).length;
+    const gl = CW.prestigeGoal(lid);
+    const ready = gl && gl.done;
+    return `<details class="spfold"${ready || spOpen.has(lid) ? ' open' : ''}><summary><span class="kn">${kicon(sp.t)}<b>${esc(sp.name)}</b></span><em>${ready ? 'Prestige ready!' : open + ' of 3 specials'}</em></summary><ul class="sps2">${specialRows(lid, true)}</ul></details>`;
+  }
   function renderCommand() {
     const st = S();
     const spare = Object.keys(st.roster).length > [st.main].concat(st.partners).filter(Boolean).length;
@@ -1609,14 +1619,13 @@
       const pref = CW.prefPos(lid);
       const pb = (v, label) => `<button data-act="pos" data-id="${lid}" data-pos="${v}" aria-pressed="${pos === v}">${label}${pref === v ? '<span class="fit">★</span>' : ''}</button>`;
       return `<div class="${main ? 'lead' : 'partner'} box" data-card="${lid}"><img class="px" src="${CW.portraitURL(lid)}" alt=""><div class="who"><b>${esc(L.name)} ${pips(lid)}</b><small>${main ? `<span title="${esc(cl.d)}">${esc(cl.name)}</span>` : 'Partner'} · <span class="nw">Lv ${r.lv}</span> ${stars(r.stars)}</small>${spare ? `<button class="swapb" data-act="swap" data-w="${i}">Swap ${main ? 'commander' : 'partner'}</button>` : ''}</div>
-        <div class="pos" role="group" aria-label="Where ${esc(short(lid))} fights">${pb('front', 'Front lines')}${pb('back', 'Behind the army')}</div>
-        <p class="excel">${esc(CW.posText(lid))}</p>
+        <div class="pos" role="group" aria-label="Where ${esc(short(lid))} fights" title="${esc(CW.posText(lid))}">${pb('front', 'Front lines')}${pb('back', 'Behind the army')}</div>
         <ul class="attrs">${attrRows(lid, main ? [0, 1, 2] : [1], CW.attrStrength(lid, main ? 'main' : 'partner'))}</ul>
-        <ul class="sps2">${specialRows(lid, true)}</ul></div>`;
+        ${teamSpecials(lid)}</div>`;
     };
     return `<div class="phead"><h2>Team</h2></div>
       <div class="cards">${card(st.main, 0)}${card(st.partners[0], 1)}${card(st.partners[1], 2)}</div>
-      <p class="note">Your commander brings all three attributes and a class bonus; each partner brings one. Swap in any leader you have recruited: they step onto the battlefield right away. ★ marks where a leader excels; positions apply from the next battle. Each leader equips one special at a time; their meter fills as your soldiers defeat enemies. ${CW.prestigeUnlocked() ? 'Prestige a leader by meeting their goal to unlock their next special (+25% strength on the field and +20% attributes each time).' : 'Leader prestige opens once the main story is over (finish the Galactic Age): then each leader can unlock two more specials by meeting their own goals.'}</p>`;
+      <p class="note">★ marks where each leader fights best.</p>`;
   }
   let deckEls = null;
   function updateDeck() {
@@ -1847,12 +1856,12 @@
   function updateShortcuts() {
     const st = S();
     setText(scEls.army, CW.armyUsed() + ' / ' + CW.capacity());
-    setText(scEls.command, short(st.main));
+    setText(scEls.command, '');
     setText(scEls.leaders, Object.keys(st.roster).length + ' / ' + LEADERS.length);
     setText(scEls.doctrines, st.council && st.council.picks ? 'Pick one' : String(Object.keys(st.doctrines).length));
     const n = CW.riftShards();
     setText(scEls.rift, n ? '+' + fmt(n) : 'Stage 40');
-    setText(scEls.options, st.sound ? 'Sound on' : 'Sound off');
+    setText(scEls.options, '');
     const alertD = !!(st.council && st.council.picks);
     const b = el.shortcuts.querySelector('[data-sc="doctrines"]');
     if (b._a !== alertD) b.classList.toggle('alert', (b._a = alertD));
@@ -1965,6 +1974,10 @@
   let reserveOpen = false;
   el.panel.addEventListener('toggle', (e) => {
     if (e.target.matches && e.target.matches('details.reserve')) reserveOpen = e.target.open;
+    if (e.target.matches && e.target.matches('details.spfold')) {
+      const id = e.target.closest('[data-card]') && e.target.closest('[data-card]').dataset.card;
+      if (id) e.target.open ? spOpen.add(id) : spOpen.delete(id);
+    }
   }, true);
   const ROLE_ORDER = { inf: 0, rng: 1, cav: 2, hvy: 3 };
   // unit types you own soldiers of
@@ -1990,27 +2003,28 @@
       const eq = st.uattr[u.id] || [];
       const ua = on
         ? `<div class="uas">${[0, 1, 2]
+            .slice(0, slots)
             .map((i) => {
-              if (i >= slots) return `<button class="ua lock" disabled><b>Slot ${i + 1}</b><span>Unlocks at </span>Lv ${i === 1 ? 10 : 30}</button>`;
               const a = CW.UATTR[eq[i]];
               return a
                 ? `<button class="ua" data-act="uaslot" data-id="${u.id}" data-i="${i}" title="${esc(a.d)}"><b>${esc(a.name)}</b><span>${esc(a.d)}</span></button>`
                 : `<button class="ua empty" data-act="uaslot" data-id="${u.id}" data-i="${i}"><b>+ Equip</b><span>Empty slot</span></button>`;
             })
-            .join('')}</div>`
+            .join('')}${slots < 3 ? `<span class="ua-next">Slot ${slots + 1} at Lv ${slots === 1 ? 10 : 30}</span>` : ''}</div>`
         : '';
+      // with Auto-build on, the count just says how many march in; turn it off to set it by hand
       const ctl = on
-        ? `<div class="row"><div class="cnt" aria-label="Soldiers marching into battle"><button class="sq" data-act="dec" data-id="${u.id}" data-hold aria-label="One fewer in battle">−</button><b data-n="${u.id}">${st.army[u.id] || 0}</b><button class="sq" data-act="inc" data-id="${u.id}" data-hold aria-label="One more in battle">+</button><span class="of" data-own="${u.id}"></span></div><span class="st" data-stat="${u.id}"></span></div>`
+        ? `<div class="row"><div class="cnt" aria-label="Soldiers marching into battle">${st.auto.build ? '' : `<button class="sq" data-act="dec" data-id="${u.id}" data-hold aria-label="One fewer in battle">−</button>`}<b data-n="${u.id}">${st.army[u.id] || 0}</b>${st.auto.build ? '' : `<button class="sq" data-act="inc" data-id="${u.id}" data-hold aria-label="One more in battle">+</button>`}<span class="of" data-own="${u.id}"></span></div><span class="st" data-stat="${u.id}"></span></div>`
         : '';
-      return `<div class="ucard ${on ? 'on' : ''}"><img class="px" src="${CW.unitURL(u.id)}" alt=""><div class="nm">${esc(u.name)} <span class="tag ${u.role}">${ROLES[u.role].name}</span></div><div class="meta">${esc(ERAS[u.era].name)} · ${CW.cpCost(u.id)} capacity each</div><div class="tr">${esc(TRAITS[u.trait])}</div>${ctl}
+      const tr = TRAITS[u.trait] || '';
+      return `<div class="ucard ${on ? 'on' : ''}"><img class="px" src="${CW.unitURL(u.id)}" alt=""><div class="nm">${esc(u.name)} <span class="tag ${u.role}">${ROLES[u.role].name}</span></div><div class="meta" title="${esc(tr)}">${esc(ERAS[u.era].name)} · ${CW.cpCost(u.id)} capacity${tr ? ' · ' + esc(tr.split(':')[0]) : ''}</div>${ctl}
         <div class="buys ${on ? '' : 'one'}"><button class="buy" data-act="recruit" data-id="${u.id}"><span></span><b></b></button>${on ? `<button class="buy" data-act="buy" data-id="${u.id}"><span></span><b></b></button>` : ''}</div>${ua}</div>`;
     };
     return `<div class="phead"><h2>Army</h2><div class="seg" role="group" aria-label="How many to buy">${[1, 10, 'max']
       .map((m) => `<button data-act="mode" data-m="${m}" aria-pressed="${st.buyMode === m}">${m === 'max' ? 'Max' : '×' + m}</button>`)
       .join('')}</div></div>
       <div class="capline"><span>In battle</span><div class="capbar"><i data-capbar></i></div><b data-cap></b><span data-owned></span></div>
-      <div class="armyopts"><label class="tog"><input type="checkbox" data-act="autobuild" ${st.auto.build ? 'checked' : ''}> Auto-build</label><span class="note">Sends your strongest soldiers into each battle and fills empty attribute slots.</span></div>
-      <p class="note">Soldiers cost gold and stay yours until a Time Rift. Newer eras cost more, so save up for them.</p>
+      <div class="armyopts"><label class="tog"><input type="checkbox" data-act="autobuild" ${st.auto.build ? 'checked' : ''}> Auto-build</label><span class="note">${st.auto.build ? 'Your best soldiers march in by themselves' : 'You choose who marches in'}</span></div>
       ${renderRanks()}
       <div class="ugrid">${own.map(card).join('')}</div>
       ${fresh.length ? `<div class="sub">Recruit from the ${esc(ERAS[topEra].name)}</div><div class="ugrid">${fresh.map(card).join('')}</div>` : ''}
@@ -2027,9 +2041,7 @@
   }
   function renderRanks() {
     const st = S();
-    if (!CW.champUnlocked()) {
-      return `<div class="ranks locked"><div class="rk-h"><h3>Leaders in the ranks</h3><span class="tag">Shattered Time</span></div><p class="note">Finish the time pathway (through the Galactic Age) to swap soldiers for your recruited leaders on the front line.</p></div>`;
-    }
+    if (!CW.champUnlocked()) return '';
     const slots = CW.champSlots();
     const max = CW.champMax();
     const on = CW.champs();
@@ -2047,7 +2059,7 @@
     }
     const waiting = (st.champs || []).length - on.length;
     return `<div class="ranks"><div class="rk-h"><h3>Leaders in the ranks</h3><span>${on.length} of ${slots} · ${cost} capacity each</span></div>
-      <p class="note">Swap soldiers for recruited leaders. They fight on the front line and each one gives your army a share of their signature attribute while standing.${next ? ` Next slot at stage ${next}.` : ''}${waiting > 0 ? ` ${waiting} more wait${waiting === 1 ? 's' : ''} for capacity.` : ''}</p>
+      ${next || waiting > 0 ? `<p class="note">${next ? `Next slot at stage ${next}.` : ''}${waiting > 0 ? ` ${waiting} more wait${waiting === 1 ? 's' : ''} for capacity.` : ''}</p>` : ''}
       <div class="rkgrid">${cells}</div></div>`;
   }
   function openRanks() {
@@ -2078,7 +2090,7 @@
     const reach = st.best > CW.PATH_LEN ? NERA : st.eraReached;
     let h = `<div class="phead"><h2>Codex</h2></div>
       <div class="cxtop"><input type="search" data-cx placeholder="Search your leaders" aria-label="Search the codex" value="${esc(cxQuery)}"><span>${own} of ${LEADERS.length} found</span></div>
-      <p class="note">Every leader you have beaten is here. Tap one to see their skills, their special moves and what it takes to prestige them${CW.prestigeUnlocked() ? '' : ' (prestige opens once the main story is over)'}. Win leader battles to find the rest.</p>`;
+      <p class="note">Tap a leader to see everything about them.</p>`;
     for (let e = 0; e <= NERA; e++) {
       const ls = LEADERS.filter((l) => l.era === e);
       if (!ls.length) continue;
@@ -2136,25 +2148,29 @@
     const st = S();
     const s = st.stats;
     return `<div class="phead"><h2>Settings</h2></div>
+      <h3 class="sh">Battle</h3>
       <div class="sets">
-        <label class="tog"><input type="checkbox" data-act="autopush" ${st.auto.push ? 'checked' : ''}><span>Auto-advance<small>Push on to the next stage after each win; off keeps you farming this one</small></span></label>
-        <label class="tog"><input type="checkbox" data-act="autospecial" ${st.auto.special !== false ? 'checked' : ''}><span>Auto specials<small>A charged special fires by itself after a few seconds</small></span></label>
-        <label class="tog"><input type="checkbox" data-act="autozoom" ${st.auto.zoom !== false ? 'checked' : ''}><span>Camera zoom<small>The camera moves in close on small battles and pulls back to fit big armies</small></span></label>
-        <label class="tog"><input type="checkbox" data-act="sound" ${st.sound ? 'checked' : ''}> Sound</label>
-        <label class="tog"><input type="checkbox" data-act="tips" ${st.guide.on !== false ? 'checked' : ''}><span>Nib Nub teaches new things<small>He explains each new thing the first time it happens, and writes it all down in his Guide (his face in the top corner).</small></span></label>
-        <label class="tog"><input type="checkbox" data-act="chat" ${st.guide.chat !== false ? 'checked' : ''}><span>Nib Nub chats during battles<small>He reacts when leaders join you, new eras, big specials and more.</small></span></label>
+        <label class="tog"><input type="checkbox" data-act="autopush" ${st.auto.push ? 'checked' : ''}><span>Auto-advance<small>Move on to the next stage after each win</small></span></label>
+        <label class="tog"><input type="checkbox" data-act="autospecial" ${st.auto.special !== false ? 'checked' : ''}><span>Auto specials<small>Charged specials fire by themselves</small></span></label>
+        <label class="tog"><input type="checkbox" data-act="autozoom" ${st.auto.zoom !== false ? 'checked' : ''}><span>Camera zoom<small>Zoom in on small battles</small></span></label>
+        <label class="tog"><input type="checkbox" data-act="sound" ${st.sound ? 'checked' : ''}><span>Sound</span></label>
       </div>
-      <p><button class="btn ghost" data-act="guidereset">Start the guide again</button></p>
-      <p><button class="btn ghost" data-act="save">Save now</button> <button class="btn ghost" data-act="export">Export save</button> <button class="btn ghost" data-act="import">Import save</button></p>
+      <h3 class="sh">Nib Nub</h3>
+      <div class="sets">
+        <label class="tog"><input type="checkbox" data-act="tips" ${st.guide.on !== false ? 'checked' : ''}><span>Lessons<small>He explains new things as they happen</small></span></label>
+        <label class="tog"><input type="checkbox" data-act="chat" ${st.guide.chat !== false ? 'checked' : ''}><span>Chatter<small>He reacts to what happens in battle</small></span></label>
+      </div>
+      <p class="btnrow"><button class="btn ghost" data-act="openguide">Open his Guide</button><button class="btn ghost" data-act="guidereset">Start the lessons again</button></p>
+      <h3 class="sh">Save</h3>
+      <p class="btnrow"><button class="btn ghost" data-act="save">Save now</button><button class="btn ghost" data-act="export">Export</button><button class="btn ghost" data-act="import">Import</button><button class="btn red" data-act="reset">Reset game</button></p>
       <div id="saveBox"></div>
       <p class="note">${Math.floor(s.time / 3600)}h ${Math.floor((s.time % 3600) / 60)}m played · ${fmt(s.bosses)} leaders beaten · ${fmt(s.kills)} enemy soldiers defeated</p>
-      <p><button class="btn red" data-act="reset">Reset game</button></p>
       <p class="foot">Real people appear here as pixel caricatures in a work of fiction. Inclusion is not endorsement; the dictators' bios note their crimes.</p>`;
   }
 
   el.panel.addEventListener('click', (e) => {
     const card = e.target.closest('[data-card]');
-    if (card && !e.target.closest('[data-act]')) return openLeader(card.dataset.card);
+    if (card && !e.target.closest('[data-act], details')) return openLeader(card.dataset.card);
     const b = e.target.closest('[data-act]');
     if (!b) return;
     SFX.ensure();
@@ -2195,6 +2211,7 @@
     } else if (act === 'council') openCouncil();
     else if (act === 'swap') openSwap(+b.dataset.w);
     else if (act === 'leader') openLeader(b.dataset.id);
+    else if (act === 'openguide') openSheet('guide');
     else if (act === 'rift') openRiftConfirm();
     else if (act === 'save') {
       save();
@@ -2338,7 +2355,7 @@
     showModal(
       'start',
       `<h2>Chrono Command</h2>
-      <p class="bio">Lead history's commanders through an endless war across time. Build an army from 56 unit types across 14 eras, equip their attributes, and watch every soldier fight it out. Beat each era's leaders to recruit them.</p>
+      <p class="bio">Lead history's commanders on a war through time. Your army fights by itself; you make it stronger and beat each era's leaders to recruit them.</p>
       <div class="nibhead"><img class="nib" src="img/nibnub.png" alt=""><div><b>Hello! I am Nib Nub.</b><p>I will be your guide. Pick a commander and Nib Nub will explain everything as you play.</p></div></div>
       <h3>Pick your commander</h3>
       <div class="starters">${starters
@@ -3096,15 +3113,16 @@
   function renderGuide() {
     const st = S();
     const seen = TIPS.filter((x) => st.guide.seen[x.id]);
-    let h = `<div class="phead"><h2>Guide</h2></div><div class="nibhead"><img class="nib" src="img/nibnub.png" alt=""><div><b>Nib Nub's Guide</b><p>Hello again! Nib Nub writes down everything he teaches you, right here. A new page appears every time something new happens in your game. You have ${seen.length} of ${TIPS.length} pages.</p></div></div>`;
+    let h = `<div class="phead"><h2>Nib Nub's Guide</h2></div><div class="nibhead"><img class="nib" src="img/nibnub.png" alt=""><div><p>Everything Nib Nub has taught you, in one place. New pages appear as you play.</p></div></div>`;
     for (const sec of SECS) {
-      const all = TIPS.filter((x) => x.sec === sec);
-      const got = all.filter((x) => st.guide.seen[x.id]);
-      h += `<div class="gsec"><div class="erahead">${sec}<span>${got.length} / ${all.length}</span></div><div class="glist">${got
+      const got = TIPS.filter((x) => x.sec === sec && st.guide.seen[x.id]);
+      if (!got.length) continue;
+      h += `<div class="gsec"><div class="erahead">${sec}</div><div class="glist">${got
         .map((x) => `<div class="gpage"><b>${esc(x.t)}</b><p>${esc(lines(x, st).join(' '))}</p></div>`)
-        .join('')}${got.length < all.length ? `<div class="gpage locked"><b>${all.length - got.length} more ${all.length - got.length === 1 ? 'page' : 'pages'}</b><p>Keep playing to unlock ${all.length - got.length === 1 ? 'it' : 'them'}.</p></div>` : ''}</div></div>`;
+        .join('')}</div></div>`;
     }
-    return h + `<p class="note">You can turn Nib Nub's lessons and chatter on or off, or have him start over, in Settings.</p>`;
+    if (!seen.length) h += `<p class="note">Nothing yet! Nib Nub will explain things as they happen.</p>`;
+    return h + (seen.length < TIPS.length ? `<p class="note">${TIPS.length - seen.length} more pages to find.</p>` : '');
   }
 
   // ------------------------------------------------------------ the end of the story
