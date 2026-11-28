@@ -1510,8 +1510,26 @@
     D('bonds', 'War Bonds', 0, 5, '+15% gold and +5% ATK', { gold: 0.15, atk: 0.05 }),
     D('recon', 'Recon Patrols', 0, 3, 'Enemies have 8% less HP', { enemyHp: 0.08 }),
     D('medics', 'Combat Medics', 1, 3, 'Your army heals 1% health every second', { regen: 0.01 }),
+    // epic
+    D('warmachine', 'War Machine', 2, 2, 'Heavy units and cavalry +35% ATK and HP', { hvy: 0.35, cav: 0.35 }),
+    D('ironwill', 'Iron Will', 2, 2, 'Your army takes 12% less damage and heals 0.5% health every second', { def: 0.12, regen: 0.005 }),
+    D('treasury', 'Royal Treasury', 2, 2, '+50% gold, and leader battles pay +100% gold', { gold: 0.5, bossGold: 1 }),
+    D('drums', 'War Drums', 2, 2, 'Your army attacks 20% faster and moves 10% faster', { spd: 0.2, move: 0.1 }),
+    // mythical
+    D('legion', 'Eternal Legion', 3, 2, '+10% army capacity and +10% ATK', { capPct: 0.1, atk: 0.1 }),
+    D('titans', 'Blood of Titans', 3, 2, '+30% ATK and HP', { atk: 0.3, hp: 0.3 }),
+    D('timeloop', 'Time Loop', 3, 2, '+12s on the leader battle clock and +2 Chrono Shards for every leader defeated', { bossTime: 12, shardDrop: 2 }),
+    D('phoenix', 'Phoenix Banner', 3, 1, 'Your fallen soldiers get back up once, 8 seconds after they fall', { revive: 8 }),
+    D('genius', 'Strategic Genius', 3, 2, "Your leaders' attributes are 40% stronger and their special meters fill 25% faster", { attrMain: 0.4, attrPartner: 0.4, meter: 0.25 }),
+    // divine
+    D('mandate', 'Divine Mandate', 4, 1, '+60% ATK and HP, and your army attacks 15% faster', { atk: 0.6, hp: 0.6, spd: 0.15 }),
+    D('heavens', 'Wrath of the Heavens', 4, 1, 'Enemies have 18% less HP and deal 18% less damage', { enemyHp: 0.18, enemyAtk: 0.18 }),
+    D('empire', 'Eternal Empire', 4, 1, '+25% army capacity and +25% ATK and HP', { capPct: 0.25, atk: 0.25, hp: 0.25 }),
+    D('goldenage', 'Golden Age', 4, 1, '+150% gold from all sources and +100% offline earnings', { gold: 1.5, offline: 1 }),
   ];
   CW.DOC = {};
   CW.DOCTRINES.forEach((d) => (CW.DOC[d.id] = d));
-  CW.RARITY = ['Common', 'Rare', 'Epic'];
+  // rarity tiers: each War Council offer rolls its tier first (these chances, in percent), then a doctrine of that tier
+  CW.RARITY = ['Common', 'Rare', 'Epic', 'Mythical', 'Divine'];
+  CW.RARITY_ODDS = [58, 28, 10, 3, 1];
 })(typeof window !== 'undefined' ? window : globalThis);

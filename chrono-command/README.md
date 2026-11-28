@@ -69,9 +69,24 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
 - **Leader attributes.** Every leader also has three always-on attributes, each explained in plain words.
   Your commander brings all three plus a class bonus; each of your two partners brings one. The full list of leaders with
   every attribute and special is in [LEADERS.md](LEADERS.md).
-- **War Council.** After every leader battle you draw a **random doctrine** (31 army-management bonuses such as
+- **War Council.** After every leader battle you draw a **random doctrine** (44 army-management bonuses such as
   Conscription for more army capacity, Supply Lines, Combined Arms, Cavalry School, Field Hospitals). You can also
-  reassign your commander and partners there.
+  reassign your commander and partners there. Doctrines come in **five rarity tiers**, each rarer and stronger than the
+  last: each of the three offers rolls its tier first, then a doctrine of that tier you can still take.
+
+  | Tier | Chance per offer | Doctrines | Examples |
+  | --- | --- | --- | --- |
+  | Common | 58% | 12 | Drill Sergeants (+20% infantry ATK and HP), War Chest (+20% gold) |
+  | Rare | 28% | 16 | Supply Lines, Officer Academy, Shock Troops |
+  | Epic | 10% | 7 | Total Mobilization (+25% ATK and HP), War Machine, Iron Will, War Drums |
+  | Mythical | 3% | 5 | Blood of Titans (+30% ATK and HP), Phoenix Banner (fallen soldiers get back up once), Strategic Genius (faster special meters) |
+  | Divine | 1% | 4 | Divine Mandate (+60% ATK and HP, +15% attack speed), Eternal Empire, Wrath of the Heavens, Golden Age |
+
+  A tier with nothing left to take falls to the nearest tier below. The odds show on the War Council and the Doctrines
+  page; cards are coloured by tier (Divine glows gold) and owned doctrines are listed rarest first. In bot tests a typical
+  run gets about 6% further in four hours with the new tiers, and lucky runs that draw a Mythical or Divine early go much
+  further. Once the enemy leader falls, 20 seconds of mopping up decides the battle in your favour (no more stalemates
+  against a few leftover soldiers), and a leader commanding from behind steps in when hardly anyone is left to command.
 - **The time pathway.** Fourteen eras in order: Stone Age, Bronze Age, Classical, Viking Age, Medieval, Gunpowder,
   Revolution, Industrial, World War, Cold War, Modern, Future, Space Age and Galactic Age.
 - **Shattered Time.** Once the pathway is finished, time breaks: every era after that is picked at random, enemy armies
@@ -94,7 +109,7 @@ version, your stage moves to the matching era and you get a full army of that er
 | File | What's in it |
 | --- | --- |
 | `index.html` | Page layout and all styling |
-| `js/data.js` | Eras, unit roles, 56 unit types, traits, the 19 unit attributes, leader classes, all 138 leaders, their three specials each, their prestige goals and the 31 doctrines |
+| `js/data.js` | Eras, unit roles, 56 unit types, traits, the 19 unit attributes, leader classes, all 138 leaders, their three specials each, their prestige goals and the 44 doctrines in five rarity tiers |
 | `img/nibnub.png` | Nib Nub, the guide (artwork supplied by the game's owner) |
 | `img/kinds/*.png` | The 15 special-kind icons (barrage, charge, snipe, rally, fortify, heal, revive, stun, terror, inferno, tribute, reinforce, execute, drain, shield) |
 | `img/leaders/<id>/` | Hand-made character sprites supplied by the game's owner (the Neanderthal Chief, Ka the Firekeeper): `sheet.png` (the animation sheet) and `portrait.png` |

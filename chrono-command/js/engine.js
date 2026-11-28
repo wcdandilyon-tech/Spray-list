@@ -317,7 +317,7 @@
     const m = {
       atk: 0, hp: 0, spd: 0, crit: 0.05, critDmg: 0, def: 0, gold: 0, regen: 0, bossGold: 0, cost: 0, attrMain: 0, attrPartner: 0,
       heroHp: 0, combined: 0, pride: 0, enemyAtk: 0, enemyHp: 0, bossDmg: 0, bossTime: 0, shardDrop: 0, offline: 0, blitz: 0,
-      lastStand: 0, firstStrike: 0, capPct: 0, move: 0, inf: 0, rng: 0, hvy: 0, cav: 0,
+      lastStand: 0, firstStrike: 0, capPct: 0, move: 0, inf: 0, rng: 0, hvy: 0, cav: 0, revive: 0, meter: 0,
     };
     for (const id in S.doctrines) {
       const d = DOC[id];
@@ -1016,7 +1016,8 @@
     const dz = t.z - q.z;
     const d = Math.sqrt(dx * dx + dz * dz) || 0.001;
     q.face = dx >= 0 ? 1 : -1;
-    if (q.hold && d > q.range + 45) {
+    // a leader commanding from behind holds back, until there is hardly anyone left to command
+    if (q.hold && d > q.range + 45 && (q.side === 'a' ? B.aliveA : B.aliveE) > 3) {
       q.moving = false;
       return;
     }
@@ -1173,7 +1174,7 @@
     commandIds().forEach((lid, i) => {
       if (!heroAlive(lid)) return;
       const k = (i === 0 ? 1 : 0.8) * (CW.leaderPos(lid) === 'back' && CW.posFits(lid) ? 1.3 : 1);
-      S.meter[lid] = Math.min(100, (S.meter[lid] || 0) + base * k);
+      S.meter[lid] = Math.min(100, (S.meter[lid] || 0) + base * k * (1 + mods().meter));
     });
   }
   CW.meter = (lid) => (S.meter && S.meter[lid]) || 0;
@@ -1570,7 +1571,8 @@
     for (const q of B.ents) {
       const ally = q.side === 'a';
       if (!q.alive) {
-        const rv = ally ? sa.revive : se.revive;
+        // fallen soldiers get back up after this many seconds: a leader's attribute or the Phoenix Banner, whichever is sooner
+        const rv = ally ? (sa.revive && m.revive ? Math.min(sa.revive, m.revive) : sa.revive || m.revive) : se.revive;
         if (rv && !q.revived && !q.isBoss) {
           q.down += dt;
           if (q.down >= rv) {
@@ -1640,6 +1642,11 @@
     if (!aliveE) return win();
     if (!aliveA) return lose('wiped');
     if (!B.boss && B.ft > CFG.battleTime) return aliveA >= aliveE ? win() : lose('time');
+    // the enemy leader has fallen: 20 seconds to mop up, then the day is yours whatever is left of their army
+    if (B.boss && !B.boss.alive) {
+      B.mop = (B.mop || 0) + dt;
+      if (B.mop > 20) return win();
+    }
   }
 
   function lose(why) {
@@ -1915,20 +1922,26 @@
   };
 
   // ------------------------------------------------------------ war council
+  // each of the three offers rolls its rarity first (CW.RARITY_ODDS: common 58%, rare 28%, epic 10%, mythical 3%,
+  // divine 1%), then one doctrine of that tier you can still take; a tier with none left falls to the nearest one below
+  function rollTier() {
+    const odds = CW.RARITY_ODDS;
+    let x = Math.random() * odds.reduce((a, b) => a + b, 0);
+    for (let r = 0; r < odds.length; r++) if ((x -= odds[r]) < 0) return r;
+    return 0;
+  }
+  CW.rollTier = rollTier;
   function rollOffers() {
     const avail = DOCTRINES.filter((d) => (S.doctrines[d.id] || 0) < d.max);
-    const w = [60, 30, 10];
     const out = [];
     while (out.length < 3 && avail.length) {
-      let tot = 0;
-      avail.forEach((d) => (tot += w[d.r]));
-      let x = Math.random() * tot;
-      let i = 0;
-      for (; i < avail.length; i++) {
-        x -= w[avail[i].r];
-        if (x <= 0) break;
-      }
-      out.push(avail.splice(Math.min(i, avail.length - 1), 1)[0].id);
+      const r = rollTier();
+      let pool = [];
+      for (let d = 0; d < CW.RARITY.length && !pool.length; d++)
+        for (const rr of [r - d, r + d]) if (!pool.length) pool = avail.filter((q) => q.r === rr);
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      out.push(pick.id);
+      avail.splice(avail.indexOf(pick), 1);
     }
     return out;
   }

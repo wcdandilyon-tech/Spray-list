@@ -1885,8 +1885,9 @@
 
   function renderDoctrines() {
     const st = S();
-    const owned = DOCTRINES.filter((d) => st.doctrines[d.id]);
+    const owned = DOCTRINES.filter((d) => st.doctrines[d.id]).sort((a, b) => b.r - a.r); // rarest first
     return `<div class="phead"><h2>Doctrines · ${owned.length}</h2>${st.council && st.council.picks ? '<button class="btn blue" data-act="council">Pick one</button>' : ''}</div>
+      <p class="note">Each War Council offer rolls a rarity first; rarer doctrines are much stronger.</p>${tierOdds()}
       ${owned.length ? `<div class="dgrid">${owned.map((d) => `<div class="doc r${d.r}"><span class="rar">${RARITY[d.r]} · ${st.doctrines[d.id]}/${d.max}</span><span class="nm">${esc(d.name)}</span><small>${esc(d.d)}</small></div>`).join('')}</div>` : '<p class="note">Win a leader battle to pick your first one.</p>'}`;
   }
 
@@ -2214,6 +2215,8 @@
     );
   }
 
+  // the chance of each rarity for every War Council offer, as coloured chips
+  const tierOdds = () => `<div class="odds">${CW.RARITY.map((n, r) => `<span class="doc r${r}"><span class="rar">${n} ${CW.RARITY_ODDS[r]}%</span></span>`).join('')}</div>`;
   function openCouncil() {
     if (!S().council) return;
     picker = null;
@@ -2259,7 +2262,7 @@
     }
     const cmdChooser = picker && picker.type === 'cmd' ? chooser : '';
     el.dlg.innerHTML = `<div class="lead" style="grid-template-columns:auto minmax(0,1fr)"><img class="px" src="${CW.portraitURL(c.lid)}" alt=""><div class="who"><h2>War Council</h2><small>${esc(lead)}</small></div></div>
-      ${c.picks ? `<h3>Pick a doctrine${c.picks > 1 ? ' · ' + c.picks + ' left' : ''}</h3>${docs}` : ''}
+      ${c.picks ? `<h3>Pick a doctrine${c.picks > 1 ? ' · ' + c.picks + ' left' : ''}</h3>${tierOdds()}${docs}` : ''}
       <h3>Leaders</h3><div class="cmdrow">${cmdRow}</div>${cmdChooser}
       <p class="note">Build your army any time in the Army tab.</p>
       <div class="acts">${c.picks ? '<button class="btn ghost" data-act="later">Decide later</button>' : '<button class="btn" data-act="close">Back to battle</button>'}</div>`;

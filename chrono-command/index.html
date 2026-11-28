@@ -16,7 +16,7 @@
    COLOUR graphite glass, soft white ink, muted brass for gold and actions, dusty blue for your side, brick red for the enemy
    TYPE Manrope 800 for titles and figures + Manrope for text, kept small so the battle has the room
    LAYOUT slim bar on top (era, stage, resources), dock at the bottom (leaders, next leader, then the six-button bar); sideways it shrinks to one row */
-:root{color-scheme:dark;--bg:#111312;--surface:#181b1a;--surface2:#202422;--surface3:#282d2a;--line:#2f3532;--line2:#3c4440;--ink:#e9ece8;--muted:#9da69f;--faint:#6f7872;--brass:#cfae68;--brass-ink:#1c1608;--brass-soft:rgba(207,174,104,.16);--ally:#86b4d3;--foe:#d77a6c;--good:#93c08d;--rare:#86b4d3;--epic:#b9a0d6;--r:12px}
+:root{color-scheme:dark;--bg:#111312;--surface:#181b1a;--surface2:#202422;--surface3:#282d2a;--line:#2f3532;--line2:#3c4440;--ink:#e9ece8;--muted:#9da69f;--faint:#6f7872;--brass:#cfae68;--brass-ink:#1c1608;--brass-soft:rgba(207,174,104,.16);--ally:#86b4d3;--foe:#d77a6c;--good:#93c08d;--rare:#86b4d3;--epic:#b9a0d6;--mythic:#f08a5a;--divine:#ffd86a;--r:12px}
 :root[data-theme="light"],:root[data-theme="dark"]{color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="light"]){color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
@@ -243,6 +243,16 @@ img.px,canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .doc .rar{font-size:11.5px;font-weight:700;color:var(--muted)}
 .doc.r1 .rar{color:var(--rare)}
 .doc.r2 .rar{color:var(--epic)}
+.doc.r3{border-color:rgba(240,138,90,.65);background:linear-gradient(160deg,rgba(240,138,90,.12),var(--surface2) 60%)}
+.doc.r3 .rar{color:var(--mythic)}
+.doc.r4{border-color:var(--divine);background:linear-gradient(160deg,rgba(255,216,106,.2),var(--surface2) 65%);animation:divine 2.4s ease-in-out infinite}
+.doc.r4 .rar{color:var(--divine)}
+.doc.r4 .nm{color:#fff3c8}
+@keyframes divine{0%,100%{box-shadow:0 0 0 1px rgba(255,216,106,.25),0 0 10px rgba(255,216,106,.18)}50%{box-shadow:0 0 0 1px rgba(255,216,106,.6),0 0 22px rgba(255,216,106,.45)}}
+@media (prefers-reduced-motion:reduce){.doc.r4{animation:none;box-shadow:0 0 14px rgba(255,216,106,.35)}}
+.odds{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.odds .doc{padding:3px 9px;border-radius:99px;display:inline-block;animation:none}
+.odds .doc .rar{font-size:11px}
 .doc small{font-size:12px;line-height:1.4;color:var(--muted)}
 button.doc{cursor:pointer;text-align:left;color:var(--ink)}
 button.doc:hover{border-color:var(--brass)}
