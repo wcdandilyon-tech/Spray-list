@@ -39,7 +39,7 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
 - **Commanders on the battlefield.** Your commander and two partners fight in the battle as full-body sprites. If one
   falls, their attributes switch off for the rest of that battle.
 - **Change your team any time.** Every leader you defeat joins your roster. Tap **Swap** on a Team card to pick any of
-  them as commander or partner, or open a leader in the Codex and tap **Make commander** or **Partner instead of ...**.
+  them as commander or partner, or press and hold a leader in the Codex and tap **Make commander** or **Partner instead of ...**.
   The new leader steps onto the battlefield at once, in the place and with the same share of health as the leader they
   replace (a fallen leader's replacement stays down until the next battle). Picking someone already on the team swaps
   their places.
@@ -161,13 +161,16 @@ often with a twist that makes them stronger (Titan: more health; Swift: faster a
 less damage). Saves that were already past the story meet Nib Nub at their next mystery fight. The story scenes pause the
 battle while he talks; a tap finishes his line, the next tap moves on.
 
-The **Codex** only shows the leaders you have found so far, with a count of how many are still hidden in each era you have
-reached. Later eras and the mystery leaders stay secret until you get there.
+The **Codex** is a grid of portraits of only the leaders you have recruited, grouped by era. Leaders you have not met,
+and counts of them, are left out, so later eras and the mystery leaders stay secret until you get there. Tap a portrait
+for a quick look (title, class, best position, level, stars and the special they have equipped); press and hold it to
+open their whole page (bio, attributes, all three specials, prestige goals, Make commander). A tap anywhere else closes
+the quick look. A search box appears once you have more than 12 leaders.
 
 The battlefield fills the whole screen on every device. A slim bar on top shows the era, stage and resources; the dock at
 the bottom holds your leaders (tap one to fire their special, press and hold to read it), the next-leader tracker and a six-button bar: **Army**, **Team**
-(commanders, positions, specials and prestige), **Codex** (the leaders you have found, searchable, with their attributes,
-specials and prestige goals), **Doctrines**, **Rift** and **Settings** (auto-advance, auto specials, camera zoom, sound, saves). The menus
+(commanders, positions, specials and prestige), **Codex** (portraits of the leaders you have recruited: tap for a quick look,
+hold for their whole page), **Doctrines**, **Rift** and **Settings** (auto-advance, auto specials, camera zoom, sound, saves). The menus
 are kept short: with Auto-build on, the Army page only shows how many of each soldier march in (turn it off for the
 −/+ buttons), each unit card shows just its unlocked attribute slots, and the leaders-in-the-ranks box appears only
 once it unlocks. Team cards show each leader's bonuses and the special they use, with their other specials and prestige
@@ -213,8 +216,10 @@ frames per second and whether it loops. The battle picks the row from what the l
 (run when fast), the attack row when striking, the special row when that special fires, the jump row when cheering a
 win, a hit frame when struck, and the knock-out row when they fall (an enemy leader leaves its last knock-out frame on the
 ground). The same sheet is mirrored for your side, drawn at double size as an enemy leader, and the portrait replaces
-the generated one in the chips, Team page and Codex. To add another character, drop a sheet and portrait in
-`img/leaders/<id>/` and add a `CW.CUSTOM` entry for that leader's id.
+the generated one everywhere a leader's face appears (the chips, Team page, Codex tiles and quick look, leader pages
+and the War Council). To add another character, drop a sheet and portrait in `img/leaders/<id>/` and add a `CW.CUSTOM`
+entry for that leader's id; the game picks it up everywhere with no other change. The separate Leader Codex web page
+is built from the game by a script, which crops each hand-made character's idle frame into its own picture.
 
 **Specials with their own effect on the field** (`CW.LINGER` in `js/data.js`, on top of what the special's kind does).
 Ka's Wildfire leaves a wall of fire on the ground: a strip running about 60 field

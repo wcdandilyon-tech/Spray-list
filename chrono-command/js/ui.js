@@ -2082,43 +2082,101 @@
     );
   }
 
-  // the Codex: every leader in the game, searchable, with their specials and prestige
+  // the Codex search box (it shows once you have more than 12 leaders)
   let cxQuery = '';
+  // only the leaders you have recruited, as a grid of portraits grouped by era: tap one for a quick look, press and
+  // hold to read everything about them
   function renderLeaders() {
     const st = S();
-    const own = Object.keys(st.roster).length;
-    const reach = st.best > CW.PATH_LEN ? NERA : st.eraReached;
-    let h = `<div class="phead"><h2>Codex</h2></div>
-      <div class="cxtop"><input type="search" data-cx placeholder="Search your leaders" aria-label="Search the codex" value="${esc(cxQuery)}"><span>${own} of ${LEADERS.length} found</span></div>
-      <p class="note">Tap a leader to see everything about them.</p>`;
+    const mine = LEADERS.filter((l) => st.roster[l.id]);
+    let h = `<div class="phead"><h2>Codex · ${mine.length}</h2></div>`;
+    if (mine.length > 12) h += `<div class="cxtop"><input type="search" data-cx placeholder="Search your leaders" aria-label="Search your leaders" value="${esc(cxQuery)}"></div>`;
+    h += `<p class="note">Tap a leader for a quick look. Press and hold to read all about them.</p>`;
     for (let e = 0; e <= NERA; e++) {
-      const ls = LEADERS.filter((l) => l.era === e);
-      if (!ls.length) continue;
-      const got = ls.filter((l) => st.roster[l.id]);
-      // eras you haven't reached stay a secret
-      if (e > reach && !got.length) continue;
-      const left = ls.length - got.length;
-      h += `<div class="cxera"><div class="erahead">${e < NERA ? esc(ERAS[e].roman + ' · ' + ERAS[e].name) : 'Mysteries · Shattered Time'}<span>${got.length} / ${ls.length}</span></div><div class="cxlist">${got
+      const got = mine.filter((l) => l.era === e);
+      if (!got.length) continue;
+      h += `<div class="cxera"><div class="erahead">${e < NERA ? esc(ERAS[e].roman + ' · ' + ERAS[e].name) : 'Mysteries'}</div><div class="cxg">${got
         .map((l) => {
           const r = st.roster[l.id];
-          const sp = CW.special(l.id);
           const gl = CW.prestigeGoal(l.id);
           const cls = l.id === st.main ? 'main' : st.partners.includes(l.id) ? 'mine' : '';
           const hay = [l.name, l.title, CLASSES[l.cls].name, ERAS[Math.min(l.era, NERA - 1)].name].concat([0, 1, 2].map((i) => CW.attr(l.id, i).name), CW.SPECIALS[l.id].map((x) => x[0])).join(' ').toLowerCase();
-          const sub = esc(CLASSES[l.cls].name) + ' · ' + (CW.prefPos(l.id) === 'front' ? 'front' : 'behind');
-          return `<button class="cx ${cls}${gl && gl.done ? ' pre' : ''}" data-act="leader" data-id="${l.id}" data-hay="${esc(hay)}"><img class="px" src="${CW.portraitURL(l.id)}" alt=""><span class="cx-b"><b>${esc(l.name)}</b><small>${sub}</small><small class="cx-sp">${kicon(sp.t)}${esc(sp.name)}</small></span><span class="cx-r">${pips(l.id)}${stars(r.stars)}</span></button>`;
+          return `<button class="cxt ${cls}${gl && gl.done ? ' pre' : ''}" data-lead="${l.id}" data-hay="${esc(hay)}" title="${esc(l.name)}"><img class="px" src="${CW.portraitURL(l.id)}" alt=""><b>${esc(short(l.id))}</b><span class="cx-r">${pips(l.id)}${stars(r.stars)}</span></button>`;
         })
-        .join('')}${left ? `<div class="cx locked hidden-left" data-hay=""><span class="cx-q">?</span><span class="cx-b"><b>${left} still to find</b><small>${e === NERA ? 'They wait beyond the end of time' : 'Beat this era\'s leader battles'}</small></span></div>` : ''}</div></div>`;
+        .join('')}</div></div>`;
     }
-    if (reach < NERA - 1) h += `<p class="note">More eras are waiting further along the time pathway.</p>`;
+    if (!mine.length) h += `<p class="note">Beat a leader battle to recruit your first leader.</p>`;
     return h + '<p class="foot">Real people appear here as pixel caricatures in a work of fiction. Inclusion is not endorsement; the dictators\' bios note their crimes.</p>';
   }
+  // a quick look at a leader: who they are and the special they use; holding opens the whole page
+  const peekEl = document.createElement('div');
+  peekEl.className = 'spop peek';
+  peekEl.hidden = true;
+  document.body.appendChild(peekEl);
+  function peek(id, tile) {
+    const l = LEADER[id];
+    const sp = CW.special(id);
+    const r = S().roster[id];
+    peekEl.innerHTML = `<div class="pk"><img class="px" src="${CW.portraitURL(id)}" alt=""><div><b>${esc(l.name)}</b><small>${esc(l.title)}</small><small>${esc(CLASSES[l.cls].name)} · best ${CW.prefPos(id) === 'front' ? 'at the front' : 'behind the army'} · Lv ${r.lv} ${stars(r.stars)}</small></div></div>
+      <div class="spb cur"><b><i class="kn">${kicon(sp.t)}${esc(sp.name)}</i><span>${KIND[sp.t]}</span></b><small>${esc(CW.specialText(sp))}</small></div>
+      ${CW.prestigeGoal(id) && CW.prestigeGoal(id).done ? '<p class="pkh pkr">Ready to prestige! Hold to open their page.</p>' : `<p class="pkh">Press and hold ${esc(short(id))} to read all about them</p>`}`;
+    peekEl.hidden = false;
+    const rr = tile.getBoundingClientRect();
+    const w = peekEl.offsetWidth;
+    const hgt = peekEl.offsetHeight;
+    peekEl.style.left = Math.max(12, Math.min(innerWidth - w - 12, rr.left + rr.width / 2 - w / 2)) + 'px';
+    peekEl.style.top = (rr.bottom + 8 + hgt < innerHeight - 8 ? rr.bottom + 8 : Math.max(8, rr.top - hgt - 8)) + 'px';
+    peekEl.style.bottom = 'auto';
+  }
+  const unpeek = () => (peekEl.hidden = true);
+  document.addEventListener('pointerdown', (e) => {
+    if (!peekEl.hidden && !e.target.closest('.peek')) unpeek();
+  }, true);
+  let cxHold = null;
+  el.panel.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('[data-lead]');
+    if (!t || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    try {
+      t.setPointerCapture(e.pointerId);
+    } catch (err) {}
+    t.classList.add('pressing');
+    cxHold = { id: t.dataset.lead, t, x: e.clientX, y: e.clientY, opened: false };
+    cxHold.timer = setTimeout(() => {
+      if (!cxHold || cxHold.t !== t) return;
+      cxHold.opened = true;
+      t.classList.remove('pressing');
+      SFX.play('blip');
+      unpeek();
+      openLeader(cxHold.id);
+    }, HOLD_MS);
+  });
+  function cxEnd(tap) {
+    if (!cxHold) return;
+    clearTimeout(cxHold.timer);
+    cxHold.t.classList.remove('pressing');
+    const h = cxHold;
+    cxHold = null;
+    if (tap && !h.opened) peek(h.id, h.t);
+  }
+  el.panel.addEventListener('pointerup', (e) => { if (cxHold) cxEnd(true); });
+  el.panel.addEventListener('pointercancel', () => cxEnd(false));
+  el.panel.addEventListener('pointermove', (e) => {
+    if (cxHold && !cxHold.opened && Math.hypot(e.clientX - cxHold.x, e.clientY - cxHold.y) > 14) cxEnd(false);
+  });
+  el.panel.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('[data-lead]')) e.preventDefault();
+  });
+  // keyboards: Enter opens the whole page
+  el.panel.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-lead]');
+    if (t && e.detail === 0) openLeader(t.dataset.lead);
+  });
   function filterCodex() {
     const q = cxQuery.trim().toLowerCase();
     el.panel.querySelectorAll('.cxera').forEach((grp) => {
       let n = 0;
-      grp.querySelectorAll('.cx').forEach((c) => {
-        const ok = !q ? true : !c.classList.contains('hidden-left') && c.dataset.hay.includes(q);
+      grp.querySelectorAll('.cxt').forEach((c) => {
+        const ok = !q || c.dataset.hay.includes(q);
         c.hidden = !ok;
         if (ok) n++;
       });
@@ -2757,7 +2815,7 @@
     { id: 'position', sec: 'Leaders', t: 'Front or back?', d: () => ['Some leaders are fighters. They love the front!', "Some are thinkers. They like to stay behind the army. In Team, a star shows each leader's best place."], target: '[data-sc="command"]', tab: 'command', when: (st) => st.guide.seen.team && st.stage >= 12 },
     { id: 'skills', sec: 'Army', t: 'Soldier skills', d: () => ['Soldiers can learn skills, like Sharpened or Shield Wall!', 'Open Army and tap + Equip. More slots open at level 10 and level 30.'], target: '[data-sc="army"]', tab: 'army', when: (st) => st.stage >= 9 },
     { id: 'era', sec: 'Army', t: 'Whoosh! A new era!', d: () => ['Whoosh! We travelled forward in time!', 'New soldiers are ready to recruit. They cost more, so save up your gold.'], target: '[data-sc="army"]', tab: 'army', ev: 'era' },
-    { id: 'codex', sec: 'Leaders', t: 'The Codex', d: () => ['Every leader you beat goes into the Codex. It is like a sticker book!', 'Can you find them all? Nib Nub believes in you.'], target: '[data-sc="leaders"]', tab: 'leaders', when: (st) => Object.keys(st.roster).length >= 5 },
+    { id: 'codex', sec: 'Leaders', t: 'The Codex', d: () => ['Every leader you beat goes into the Codex. It is like a sticker book!', 'Tap one for a quick look. Press and hold to read all about them.'], target: '[data-sc="leaders"]', tab: 'leaders', when: (st) => Object.keys(st.roster).length >= 5 },
     { id: 'auto', sec: 'Basics', t: 'Auto buttons', d: () => ['Psst! In Settings you can turn off Auto-advance to stay on one stage and collect gold.', 'You can also turn off Auto specials and fire them yourself.'], target: '[data-sc="options"]', tab: 'options', when: (st) => st.stage >= 20 },
     { id: 'rift', sec: 'Later', t: 'Time Rift', d: () => ['Stuck? Try a Time Rift!', 'It sends you back to the start, but gives you Chrono Shards. Each shard makes everything 5% stronger, forever. And you keep your leaders!'], target: '[data-sc="rift"]', tab: 'rift', when: (st) => CW.riftShards() > 0 && (st.farming || st.stage >= 80) },
     { id: 'afterrift', sec: 'Later', t: 'Back to the start!', d: () => ['Wheee! That tickled.', 'Your shards make you stronger now, so you will go further and faster this time.'], ev: 'rift' },
@@ -2765,7 +2823,7 @@
     { id: 'story', sec: 'Later', t: 'The broken timeline', d: () => ['You beat Nib Nub and became Controller of the Infinite Universe. Then you pressed the red button.', 'Now every timeline mixes different eras together, and the leaders keep coming back stronger, every time different. Fix them, one by one!'], when: (st) => st.best > CW.PATH_LEN && !!st.roster.nibnub },
     { id: 'prestige', sec: 'Later', t: 'Leader prestige', d: () => ['Listen up, Controller. Nib Nub has a gift. Leaders can learn new special moves now.', 'Each leader has a goal, like beating 666 enemies. Meet it, then tap Prestige. Yes, even Nib Nub has goals.'], target: '[data-sc="command"]', tab: 'command', when: () => CW.prestigeUnlocked() },
     { id: 'ranks', sec: 'Later', t: 'Leaders in the ranks', d: () => ['And another thing! Leaders can fight as soldiers too.', 'Open Army and add a leader to the front line. Nib Nub volunteers. Nib Nub looks great at the front.'], target: '[data-sc="army"]', tab: 'army', when: () => CW.champUnlocked() },
-    { id: 'ready', sec: 'Later', t: 'Ready to prestige!', d: () => { const id = prestigeReady(); return [(id ? nibName(id) : 'A leader') + ' met their goal!', 'Open Team or the Codex and tap Prestige to unlock a new special.']; }, target: '[data-sc="command"]', tab: 'command', when: () => !!prestigeReady() },
+    { id: 'ready', sec: 'Later', t: 'Ready to prestige!', d: () => { const id = prestigeReady(); return [(id ? nibName(id) : 'A leader') + ' met their goal!', 'Open Team, or press and hold them in the Codex, and tap Prestige to unlock a new special.']; }, target: '[data-sc="command"]', tab: 'command', when: () => !!prestigeReady() },
   ];
   const SECS = ['Basics', 'Army', 'Leaders', 'Later'];
   const lines = (tip, st) => [].concat(tip.d(st));
