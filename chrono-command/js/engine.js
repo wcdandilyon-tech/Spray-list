@@ -1111,6 +1111,7 @@
     if (fromAlly) {
       dmg *= enemyTaken();
       if (t.isBoss) dmg *= 1 + m.bossDmg + B.sa.boss + (src && src.trait === 'bossbane' ? 0.6 : 0);
+      if (t.isBoss && bossAlone()) chargeMeters((120 * Math.min(dmg, Math.max(0, t.hp))) / t.maxHp);
     } else {
       dmg *= allyTaken();
       if (t.isHero) dmg *= 1 + B.se.boss;
@@ -1170,13 +1171,18 @@
   // (4 capacity) is worth four times an infantryman, so beating weak units fills the meter slowly.
   // The commander gets the full share, partners 80%, and a leader commanding from behind (where they excel) 30% more.
   function gainMeter(q) {
-    const base = (95 * q.cost) / B.eCap;
+    chargeMeters((95 * q.cost) / B.eCap);
+  }
+  function chargeMeters(base) {
     commandIds().forEach((lid, i) => {
       if (!heroAlive(lid)) return;
       const k = (i === 0 ? 1 : 0.8) * (CW.leaderPos(lid) === 'back' && CW.posFits(lid) ? 1.3 : 1);
       S.meter[lid] = Math.min(100, (S.meter[lid] || 0) + base * k * (1 + mods().meter));
     });
   }
+  // once the enemy leader stands alone there is no one left to defeat, so the meters fill from the blows struck at
+  // the leader instead (every 1% of their health: 1.2 points), plus a slow trickle (2 points a second)
+  const bossAlone = () => B.boss && B.boss.alive && B.aliveE <= 1;
   CW.meter = (lid) => (S.meter && S.meter[lid]) || 0;
   // the enemy leader's special: their signature on the pathway; once time shatters, any of their three
   CW.bossSpecial = function () {
@@ -1657,6 +1663,7 @@
     if (B.boss && B.boss.alive) {
       B.bossT -= dt;
       if (B.bossT <= 0) return lose('time');
+      if (bossAlone()) chargeMeters(2 * dt);
     }
     aliveA = 0;
     aliveE = 0;

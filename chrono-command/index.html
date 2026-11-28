@@ -340,6 +340,18 @@ textarea{width:100%;min-height:90px;background:var(--bg);border:1px solid var(--
 .spb small{color:var(--muted);font-size:12px;line-height:1.35}
 .spb:disabled{opacity:.45;cursor:not-allowed}
 .spb:not(:disabled):hover{border-color:var(--brass)}
+.spb.cur{cursor:default}
+.spb.cur.ready{border-color:var(--brass);box-shadow:inset 0 0 0 1px rgba(207,174,104,.4)}
+.spb .hint{font-style:normal;font-size:11.5px;color:var(--brass);font-weight:600}
+.sph{margin:10px 0 0;font-size:11.5px;color:var(--muted);font-weight:700}
+.spe{flex-wrap:wrap}
+.spe small{flex-basis:100%;color:var(--muted);font-size:11.5px;line-height:1.35;text-align:left}
+.spop .kb-only{display:none;margin-top:8px}
+.spop.kb .kb-only{display:inline-flex}
+.chip{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.chip.pressing{transform:scale(.96);transition:transform .35s}
+.chip.nope{animation:nope .32s}
+@keyframes nope{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
 .spop .more{border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;margin-top:6px;cursor:pointer;padding:4px 0}
 .sbanner{position:absolute;left:50%;top:36%;transform:translateX(-50%);text-align:center;white-space:nowrap;opacity:0;transition:opacity .2s}
 .sbanner.on{opacity:1}

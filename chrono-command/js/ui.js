@@ -1378,6 +1378,7 @@
   let lastTap = 0;
   screenEl.addEventListener('pointerdown', (e) => {
     SFX.ensure();
+    if (!el.spop.hidden) return closeSpecials();
     const now = performance.now();
     if (now - lastTap < 60) return;
     lastTap = now;
@@ -1473,7 +1474,7 @@
     deckEls = null;
     el.deck.innerHTML = [st.main, st.partners[0], st.partners[1]]
       .filter(Boolean)
-      .map((lid, i) => `<button class="chip ${i === 0 ? 'main' : ''}" data-card="${lid}" title="${esc(LEADER[lid].name)}: tap for their special"><img class="px" src="${CW.headURL(lid)}" alt="">${kicon(CW.special(lid).t, 'cki').replace('class="ki cki"', 'class="cki"')}<span><span class="cn">${esc(short(lid))}</span><span class="hp${i === 0 ? ' main' : ''}"><i data-hp="${lid}"></i></span><span class="spm"><i data-sp="${lid}"></i></span></span></button>`)
+      .map((lid, i) => `<button class="chip ${i === 0 ? 'main' : ''}" data-card="${lid}" title="${esc(LEADER[lid].name)}: tap to use their special, press and hold to read it"><img class="px" src="${CW.headURL(lid)}" alt="">${kicon(CW.special(lid).t, 'cki').replace('class="ki cki"', 'class="cki"')}<span><span class="cn">${esc(short(lid))}</span><span class="hp${i === 0 ? ' main' : ''}"><i data-hp="${lid}"></i></span><span class="spm"><i data-sp="${lid}"></i></span></span></button>`)
       .join('');
     if (!el.sheet.hidden && tab === 'command') renderPanel();
   }
@@ -1542,18 +1543,67 @@
       }
     }
   }
+  // ---- leader buttons: tap to fire the equipped special (once it is charged); press and hold to read it and, after a
+  // prestige, pick which special to use. Tapping the battlefield puts the card away again.
+  const HOLD_MS = 420;
+  let hold = null;
+  el.deck.addEventListener('pointerdown', (e) => {
+    const c = e.target.closest('[data-card]');
+    if (!c || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    SFX.ensure();
+    try {
+      c.setPointerCapture(e.pointerId);
+    } catch (err) {}
+    const lid = c.dataset.card;
+    c.classList.add('pressing');
+    hold = { lid, c, x: e.clientX, y: e.clientY, opened: false };
+    hold.t = setTimeout(() => {
+      if (!hold || hold.lid !== lid) return;
+      hold.opened = true;
+      c.classList.remove('pressing');
+      SFX.play('blip');
+      openSpecials(lid, c);
+    }, HOLD_MS);
+  });
+  function endHold(tap) {
+    if (!hold) return;
+    clearTimeout(hold.t);
+    hold.c.classList.remove('pressing');
+    const h = hold;
+    hold = null;
+    if (tap && !h.opened) tapLeader(h.lid, h.c);
+  }
+  el.deck.addEventListener('pointerup', () => endHold(true));
+  el.deck.addEventListener('pointercancel', () => endHold(false));
+  el.deck.addEventListener('pointermove', (e) => {
+    // a finger sliding off the button is neither a tap nor a hold
+    if (hold && !hold.opened && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 14) endHold(false);
+  });
+  el.deck.addEventListener('contextmenu', (e) => e.preventDefault());
+  // keyboards have no press and hold: Enter or Space opens the card (it has a Use button for them)
   el.deck.addEventListener('click', (e) => {
     const c = e.target.closest('[data-card]');
-    if (!c) return;
-    SFX.ensure();
+    if (!c || e.detail !== 0) return;
     if (spLid === c.dataset.card && !el.spop.hidden) closeSpecials();
-    else openSpecials(c.dataset.card, c);
+    else openSpecials(c.dataset.card, c, true);
   });
+  function tapLeader(lid, chip) {
+    if (!el.spop.hidden) closeSpecials();
+    if (CW.useSpecial(lid)) return;
+    // not ready yet: say why, and give the button a little shake
+    const B = CW.battle();
+    const sp = CW.special(lid);
+    const v = Math.floor(CW.meter(lid));
+    toast(!CW.heroAlive(lid) ? short(lid) + ' is down' : !B || B.phase !== 'fight' ? 'Specials work once the fighting starts' : sp.name + ' is ' + v + '% charged', '');
+    chip.classList.remove('nope');
+    void chip.offsetWidth;
+    chip.classList.add('nope');
+  }
   // ---- a leader's special: use the equipped one, swap to another unlocked one, or see what unlocks the rest
   el.spop = $('#spop');
   let spLid = null;
   let spChip = null;
-  function openSpecials(lid, chip) {
+  function openSpecials(lid, chip, kb) {
     // the chips are rebuilt when a leader prestiges, so find this leader's current chip
     if (!chip || !chip.isConnected) chip = el.deck.querySelector(`[data-card="${lid}"]`) || el.deck;
     spLid = lid;
@@ -1564,10 +1614,13 @@
     const others = all.filter((x) => x.unlocked && !x.equipped);
     const locked = all.filter((x) => !x.unlocked);
     el.spop.innerHTML = `<h4><span>${esc(LEADER[lid].name)} ${pips(lid)}</span><span data-spv></span></h4><div class="m"><i data-spm></i></div>
-      <button class="spb" data-use><b><i class="kn">${kicon(sp.t)}${esc(sp.name)}</i><span>${KIND[sp.t]} · ${sp.cost}%</span></b><small>${esc(CW.specialText(sp))}</small></button>
-      ${others.map((x) => `<button class="spe" data-eq="${x.i}"><span>${kicon(x.t)}Equip <b>${esc(x.name)}</b></span><em>${KIND[x.t]} · ${x.cost}%</em></button>`).join('')}
+      <div class="spb cur"><b><i class="kn">${kicon(sp.t)}${esc(sp.name)}</i><span>${KIND[sp.t]} · ${sp.cost}%</span></b><small>${esc(CW.specialText(sp))}</small><em class="hint">Tap ${esc(short(lid))} to use it once the meter fills</em></div>
+      ${others.length ? `<p class="sph">Or use a different special:</p>` : ''}
+      ${others.map((x) => `<button class="spe" data-eq="${x.i}"><span>${kicon(x.t)}<b>${esc(x.name)}</b></span><em>${KIND[x.t]} · ${x.cost}%</em><small>${esc(CW.specialText(x))}</small></button>`).join('')}
+      <button class="btn sm kb-only" data-use>Use ${esc(sp.name)} now</button>
       ${locked.length ? (gl && gl.locked ? `<div class="splock"><span>Prestige opens after the main story: finish the Galactic Age. Then <b>${esc(locked[0].name)}</b> unlocks when ${esc(LEADER[lid].name)} meets their goal: ${esc(CW.goalText(gl).charAt(0).toLowerCase() + CW.goalText(gl).slice(1))}.</span></div>` : `<div class="splock">${gl ? `<span>Prestige ${gl.rank} unlocks ${kicon(locked[0].t)}<b>${esc(locked[0].name)}</b>: ${esc(CW.goalText(gl))}</span><span class="gbar"><i data-gbar="${lid}" style="width:${((100 * gl.have) / gl.n).toFixed(1)}%"></i></span><small class="gnum" data-gnum="${lid}">${nfmt(gl.have)} / ${nfmt(gl.n)}</small>` : ''}${gl && gl.done ? `<button class="btn sm" data-pre>Prestige now</button>` : ''}</div>`) : '<p class="splock done">All three specials unlocked</p>'}
       <button class="more" data-more>Leader details</button>`;
+    el.spop.classList.toggle('kb', !!kb);
     el.spop.hidden = false;
     if (gCur) {
       guideEl.hidden = true;
@@ -1590,6 +1643,12 @@
     const b = el.spop.querySelector('[data-use]');
     const dis = !live || v < sp.cost;
     if (b && b.disabled !== dis) b.disabled = dis;
+    const card = el.spop.querySelector('.spb.cur');
+    if (card && card._dis !== dis) {
+      card._dis = dis;
+      card.classList.toggle('ready', !dis);
+      setText(card.querySelector('.hint'), dis ? 'Tap ' + short(spLid) + ' to use it once the meter fills' : 'Ready! Tap ' + short(spLid) + ' to use it now');
+    }
     updateGoals(el.spop);
   }
   function closeSpecials() {
@@ -1607,12 +1666,12 @@
     if (eq) {
       CW.equipSpecial(lid, +eq.dataset.eq);
       SFX.play('buy');
-      openSpecials(lid, spChip);
+      openSpecials(lid, spChip, el.spop.classList.contains('kb'));
       return;
     }
     if (e.target.closest('[data-pre]')) {
       CW.doPrestige(lid);
-      openSpecials(lid, spChip);
+      openSpecials(lid, spChip, el.spop.classList.contains('kb'));
       return;
     }
     if (e.target.closest('[data-more]')) {
@@ -2559,7 +2618,7 @@
     { id: 'boss', sec: 'Leaders', t: 'A famous leader!', d: () => ['Ooh, a famous leader from history!', 'Beat them before the timer runs out, and they will join your side. Nib Nub is hiding behind you, just in case.'], target: '#hudBoss', when: () => B_().info.isBoss && !B_().info.mystery },
     { id: 'lose', sec: 'Basics', t: 'Oops! That is okay', d: () => ['Oops! That is okay. Nib Nub loses all the time!', 'Your army steps back to an easier stage to earn more gold. Make it stronger, and it will try again by itself.'], ev: 'defeat' },
     { id: 'council', sec: 'Leaders', t: 'War Council', d: () => ['You won! Welcome to the War Council.', 'Pick one doctrine. It is a bonus for your whole army, and it lasts until your next Time Rift.'], modal: 'council', when: (st) => !!st.council && modalKind === 'council' },
-    { id: 'special', sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture, then tap the special. Kaboom!'], target: '#deck .chip.ready', when: anyReady, ev2: 'special' },
+    { id: 'special', sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture to use it. Kaboom! Press and hold the picture to read what it does.'], target: '#deck .chip.ready', when: anyReady, ev2: 'special' },
     { id: 'team', sec: 'Leaders', t: 'Your team', d: () => ['You lead with one commander and two helpers called partners.', 'Open Team to swap them. The commander gives the biggest bonus.'], target: '[data-sc="command"]', tab: 'command', when: (st) => Object.keys(st.roster).length > 3 },
     { id: 'position', sec: 'Leaders', t: 'Front or back?', d: () => ['Some leaders are fighters. They love the front!', "Some are thinkers. They like to stay behind the army. In Team, a star shows each leader's best place."], target: '[data-sc="command"]', tab: 'command', when: (st) => st.guide.seen.team && st.stage >= 12 },
     { id: 'skills', sec: 'Army', t: 'Soldier skills', d: () => ['Soldiers can learn skills, like Sharpened or Shield Wall!', 'Open Army and tap + Equip. More slots open at level 10 and level 30.'], target: '[data-sc="army"]', tab: 'army', when: (st) => st.stage >= 9 },

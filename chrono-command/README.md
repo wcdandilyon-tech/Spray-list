@@ -56,7 +56,12 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
   reinforcements, executions, life drain and shields. Each kind has its own pixel icon (`img/kinds/`), shown on the
   leader chips, in the special popup, on the Team page and in the Codex. When a special fires, the battle shows just
   the leader and the move name.
-  Tap a leader's chip to fire it or swap to another unlocked one.
+  **Tap** a leader's button to fire their special as soon as it is charged (before that, a tap just says how far
+  along it is). **Press and hold** the button to read what the special does, and, once the leader has prestiged, to
+  switch to another of their specials; tap the battlefield to put that card away (that tap doesn't strike). With a
+  keyboard, Enter opens the card, which then has a Use button. Meters fill as your army defeats enemy soldiers; in a
+  leader battle, once the enemy leader stands alone, they fill from the blows struck at the leader instead (every 1%
+  of the leader's health: 1.2 points) plus a slow trickle of 2 points a second, so specials still come.
   Auto specials fires a charged special after 4 seconds. Enemy leaders have a meter too; once time shatters they may use
   any of their three.
 - **Leader prestige (after the main story).** Leaders start with only their first special. Prestige opens once the main
@@ -157,7 +162,7 @@ The **Codex** only shows the leaders you have found so far, with a count of how 
 reached. Later eras and the mystery leaders stay secret until you get there.
 
 The battlefield fills the whole screen on every device. A slim bar on top shows the era, stage and resources; the dock at
-the bottom holds your leaders (tap one for their special), the next-leader tracker and a six-button bar: **Army**, **Team**
+the bottom holds your leaders (tap one to fire their special, press and hold to read it), the next-leader tracker and a six-button bar: **Army**, **Team**
 (commanders, positions, specials and prestige), **Codex** (the leaders you have found, searchable, with their attributes,
 specials and prestige goals), **Doctrines**, **Rift** and **Settings** (auto-advance, auto specials, camera zoom, sound, saves). Held upright, the
 battle zooms in a little and the era's scene carries on above and below it; turned sideways, the console shrinks to one
