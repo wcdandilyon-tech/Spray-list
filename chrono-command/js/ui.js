@@ -27,11 +27,128 @@
   };
   function short(id) {
     if (NICK[id]) return NICK[id];
-    const n = LEADER[id].name;
+    const n = LEADER[id].name.replace(/^The /, '');
     if (n.includes(' the ')) return n.split(' the ')[0];
-    return n.length <= 14 ? n : n.split(' ').slice(-1)[0];
+    return n.length <= 15 ? n : n.split(' ').slice(-1)[0];
   }
   CW.short = short;
+  // what Nib Nub calls each leader: a nickname of his own, or the one history gave them. Leaders behind mass killings
+  // and dictatorships get no jokes and no nicknames, just their name.
+  const NIBNAME = {
+    neanderthal: ['Chiefy', 'Chief Bonk-a-Lot', 'Mister Bear Hat', 'the Big Hairy Boss'],
+    firekeeper: ['Ka-Boom', 'Hot Hands Ka', 'Sir Toasty Fingers', 'Ka the Campfire'],
+    mammothmother: ['Mama Tusks', 'the Tusk Queen', 'Mammoth Mama', 'the Queen of the Fluffies'],
+    caveman: ['Rocky', 'Clubby', 'Captain Cave'],
+    otzi: ['Icy Otzi', 'Mister Freeze-Dried', 'Otzi Popsicle'],
+    sun_tzu: ['Sunny', 'Professor Tzu', 'Sun-Sun', 'the Art of Snore'],
+    leonidas: ['Leo', 'Leo the Loud', 'Shouty Leo', 'the Three-Hundred Guy'],
+    gilgamesh: ['Gilgy', 'Gil the Thrill', 'Big Gil'],
+    sargon: ['Sargy', 'Sargon-a-roo'],
+    hammurabi: ['Hammy', 'Hammurabbit', 'the Rule-Writer'],
+    hatshepsut: ['Hatty', 'Queen Hat-Shep', 'Hatshepsuit'],
+    ramesses: ['Rammy', 'Ram-Ram', 'Ramses the Statue-Builder'],
+    nebuchadnezzar: ['Nebby', 'King Nebs', 'Neb-u-cool'],
+    cyrus: ['Cy', 'Cy-Guy', 'Cyrus the Very Nice'],
+    spartacus: ['Sparty', 'Spartacool'],
+    alexander: ['Alex', 'Al the Great', 'Alexander the Great-ish'],
+    ashoka: ['Ashy', 'Ashoka the Kind'],
+    hannibal: ['Hanni', 'Elephant Guy', 'Hannibal of the Elephants'],
+    scipio: ['Skippy', 'Scip'],
+    vercingetorix: ['Vercy', 'Mister Too-Many-Letters', 'Vercinge-what-ix'],
+    caesar: ['Big Julie', 'Jules', 'Salad Caesar'],
+    cleopatra: ['Cleo', 'Cleo-Cleo', 'the Queen of the Nile'],
+    boudica: ['Boo', 'Boudica the Bold'],
+    attila: ['Atti', 'Attila the Hon', 'Attila the Fun'],
+    arthur: ['Art', 'King Artie', 'Sir Round-Table'],
+    charlemagne: ['Chuck the Great', 'Charlie-magne'],
+    ragnar: ['Raggy', 'Ragnar Loud-brok'],
+    ivar: ['Ivar the Wobbly', 'Squishy Ivar'],
+    alfred: ['Alfie', 'Alfred the Baker'],
+    erik: ['Red Erik', 'Erik the Very Red'],
+    brianboru: ['Bri', 'Brian Boru-ru-ru'],
+    cnut: ['King Splashy', 'Cnutty'],
+    william: ['Willy the Conqueror', 'Billy Conquers'],
+    harald: ['Hard Harald', 'Harry Hardrada'],
+    elcid: ['the Cid', 'Cid the Kid'],
+    saladin: ['Salad-in', 'Sal'],
+    richard: ['Ricky Lionheart', 'Rich the Lionheart'],
+    genghis: ['Genghy', 'the Big Khan', 'Genghis Can-Do'],
+    kublai: ['Kubby', 'Khan Junior', 'Kublai Can'],
+    wallace: ['Wally', 'Braveheart Wally'],
+    mansa_musa: ['Moneybags Musa', 'Mansa Mega-Rich'],
+    joan: ['Joanie', 'Saint Joanie'],
+    mehmed: ['Memo', 'Mehmed the Wall-Breaker'],
+    suleiman: ['Sully', 'Suleiman the Marvellous'],
+    nobunaga: ['Nobu', 'Nobu-nana'],
+    akbar: ['Akky', 'Akbar the Grand'],
+    elizabeth1: ['Good Queen Bess', 'Bess', 'Lizzy One'],
+    tokugawa: ['Toku', 'Patient Tokugawa'],
+    gustavus: ['Gus', 'Gus-Gus'],
+    peter: ['Pete the Great', 'Tall Pete'],
+    frederick: ['Old Fritz', 'Fritz'],
+    catherine: ['Cathy', 'Cathy the Great'],
+    washington: ['G-Wash', 'Georgie Cherry-Tree'],
+    toussaint: ['Tous', 'the Opener'],
+    napoleon: ['Boney', 'Napo', 'Little Boney'],
+    nelson: ['Horry', 'Nelson of the Sea'],
+    shaka: ['Shaka-laka', 'Big Shaka'],
+    bolivar: ['Simon Says', 'Bolly'],
+    garibaldi: ['Garibaldi Biscuit', 'the Hero of Two Worlds'],
+    lincoln: ['Honest Abe', 'Abe', 'Tall Abe'],
+    tubman: ['General Tubman', 'Harriet the Brave'],
+    grant: ['Unconditional Surrender Grant', 'Granty'],
+    bismarck: ['the Iron Chancellor', 'Bizzy'],
+    victoria: ['Vicky', 'the Grandmother of Europe'],
+    troosevelt: ['Teddy', 'Teddy Bear-sevelt'],
+    wilhelm: ['Kaiser Bill', 'Willy Two'],
+    gandhi: ['Bapu', 'the Peaceful One'],
+    churchill: ['Winnie', 'Winnie the Bulldog'],
+    fdr: ['FDR', 'Frankie R'],
+    rommel: ['the Desert Fox'],
+    patton: ['Old Blood and Guts', 'Georgie Patton'],
+    eisenhower: ['Ike', 'I-Like-Ike'],
+    zhukov: ['Marshal Victory', 'Zhuky'],
+    macarthur: ['Mac', 'General Corncob Pipe'],
+    ho_chi_minh: ['Uncle Ho'],
+    degaulle: ['Le Grand Charles', 'Charlie de G'],
+    jfk: ['JFK', 'Jack'],
+    mlk: ['Dr. King'],
+    thatcher: ['the Iron Lady', 'Maggie'],
+    reagan: ['the Gipper', 'Ronnie'],
+    gorbachev: ['Gorby'],
+    mandela: ['Madiba'],
+    obama: ['No-Drama Obama', 'Barry'],
+    elizabeth2: ['Lilibet', 'Queenie'],
+    trump: ['The Donald'],
+    zelensky: ['Ze', 'President Ze'],
+    exterminator: ['Exter-Mate', 'Mister Laser Eyes'],
+    synth: ['Synthy', 'the Beep-Boop Queen'],
+    neonshogun: ['Neon Nobu', 'Shiny Shogun'],
+    alien: ['Uncle Antenna', 'Not-Nib-Nub', 'the Other Alien'],
+    overmind: ['Big Brain', 'Over-Mindy'],
+    admiral: ['Vexy', 'Admiral Vexed'],
+    warlord: ['Marsy', 'the Red Planet Grump'],
+    moonking: ['Moony', 'the King of Cheese'],
+    empress: ['Starry', 'the Twinkle Empress'],
+    hive: ['Queen Buzz', 'the Buzz Queen'],
+    archon: ['Archy', 'the Arch-Grump'],
+    cosmickhan: ['Space Genghis', 'the Comet Khan'],
+    devil: ['Mister Horns', 'Devvy', 'Old Pointy-Tail'],
+    santa: ['Santy', 'Mister Ho-Ho', 'the Jolly Fellow'],
+    wraith: ['Spooky Time', 'the Clock Ghost'],
+    void: ['Voidy', 'Emperor Nothing-at-All'],
+    god: ['the Big Boss Upstairs', 'the Boss of Everything'],
+  };
+  const GRIM_ALSO = ['robohitler', 'tojo', 'lenin', 'castro', 'che', 'chavez', 'tito', 'kirk'];
+  const grim = (id) => GRIM_ALSO.includes(id) || (LEADER[id].cls === 'tyrant' && LEADER[id].era <= 10);
+  // the no-jokes leaders go by their surname (Korean names stay whole, as they are always written)
+  const GRIM_NAME = { mobutu: 'Mobutu', qin: 'Qin', polpot: 'Pol Pot', ivan: 'Ivan', vlad: 'Vlad', che: 'Che', robohitler: 'Robo Hitler', saddam: 'Saddam', mao: 'Mao', tito: 'Tito', kim_il_sung: 'Kim Il Sung', kim_jong_il: 'Kim Jong Il', kim_jong_un: 'Kim Jong Un' };
+  function nibName(id, not) {
+    if (grim(id)) return GRIM_NAME[id] || LEADER[id].name.split(' ').slice(-1)[0];
+    const list = (NIBNAME[id] || [short(id)]).filter((n) => n !== not);
+    return list.length ? list[Math.floor(Math.random() * list.length)] : short(id);
+  }
+  CW.nibName = nibName;
   const fmtYear = CW.fmtYear;
   const stars = (n) => (n ? '<span class="stars">' + '*'.repeat(n) + '</span>' : '');
 
@@ -2631,25 +2748,31 @@
     { id: 'story', sec: 'Later', t: 'The broken timeline', d: () => ['You beat Nib Nub and became Controller of the Infinite Universe. Then you pressed the red button.', 'Now every timeline mixes different eras together, and the leaders keep coming back stronger, every time different. Fix them, one by one!'], when: (st) => st.best > CW.PATH_LEN && !!st.roster.nibnub },
     { id: 'prestige', sec: 'Later', t: 'Leader prestige', d: () => ['Listen up, Controller. Nib Nub has a gift. Leaders can learn new special moves now.', 'Each leader has a goal, like beating 666 enemies. Meet it, then tap Prestige. Yes, even Nib Nub has goals.'], target: '[data-sc="command"]', tab: 'command', when: () => CW.prestigeUnlocked() },
     { id: 'ranks', sec: 'Later', t: 'Leaders in the ranks', d: () => ['And another thing! Leaders can fight as soldiers too.', 'Open Army and add a leader to the front line. Nib Nub volunteers. Nib Nub looks great at the front.'], target: '[data-sc="army"]', tab: 'army', when: () => CW.champUnlocked() },
-    { id: 'ready', sec: 'Later', t: 'Ready to prestige!', d: () => { const id = prestigeReady(); return [(id ? LEADER[id].name : 'A leader') + ' met their goal!', 'Open Team or the Codex and tap Prestige to unlock a new special.']; }, target: '[data-sc="command"]', tab: 'command', when: () => !!prestigeReady() },
+    { id: 'ready', sec: 'Later', t: 'Ready to prestige!', d: () => { const id = prestigeReady(); return [(id ? nibName(id) : 'A leader') + ' met their goal!', 'Open Team or the Codex and tap Prestige to unlock a new special.']; }, target: '[data-sc="command"]', tab: 'command', when: () => !!prestigeReady() },
   ];
   const SECS = ['Basics', 'Army', 'Leaders', 'Later'];
   const lines = (tip, st) => [].concat(tip.d(st));
 
   // Nib Nub's chatter: things he says during battles. Each set is used in turn, so he doesn't repeat himself.
   const CHAT = {
-    joins: ['{name} joins your side! Nib Nub is a little bit starstruck.', 'Wow, {name} is on our team now! Can Nib Nub get an autograph?', '{name} was tough! Now they fight for you.', 'Welcome to the team, {name}! Nib Nub made snacks.', 'Another one for the Codex! Hello, {name}.', '{name} says hello. Well, Nib Nub thinks that was a hello.'],
-    star: ['{name} again? They earned a shiny star!', 'Ding! {name} gets another star.', 'You beat {name} twice? You are getting really good at this!', 'Another star for {name}. They are going to need a bigger hat.'],
-    boss: ['Here comes {name}! Nib Nub is hiding behind you.', 'It is {name}, {title}! Be careful, Commander.', '{name} wants a fight. Let us give them one!', 'Watch the timer, Commander. {name} will not wait around!', 'Nib Nub read about {name} in a book once. Now they are right here!'],
+    joins: ['{name} joins your side! Nib Nub is a little bit starstruck.', 'Look who it is: {name}! Nib Nub made a name tag, but spelled it wrong.', 'Welcome to the team, {call}! Snacks are in the back. Nib Nub ate most of them.', '{name} is on our team now! Nib Nub will call them {name2}. Yes. Perfect.', 'Everybody say hi to {name}! Nib Nub is practising the secret handshake.', 'Another one for the Codex! Hello, {call}. Please do not bonk Nib Nub.', 'Ooh, {call}! Can Nib Nub get an autograph? On his antenna?'],
+    joinsG: ['{name} joins your side. No jokes from Nib Nub about this one.', '{name} is under your command now. Nib Nub will keep an eye on them.'],
+    star: ['{name} again? Here is another shiny star!', 'Ding! {name} gets a star. Nib Nub gets a sticker.', 'You beat {name} twice? You are getting really good at this!', 'Another star for {name}. They are going to need a bigger hat.'],
+    starG: ['{name} earns a star.', 'Beaten again. {name} gets a star.'],
+    boss: ['Uh oh. Here comes {name}! Nib Nub is hiding behind you.', 'Ladies, gentlemen and aliens... {name}! Also known as {title}. Ooh, fancy.', 'Is that {name}?! Nib Nub has their trading card!', '{name} wants a fight. Nib Nub wants a nap. Guess who wins.', 'Watch the timer, Commander. {name} does not like waiting.', 'Nib Nub read about {name} in a book once. The book was very loud.', 'Here comes {name}! Or {name2}. Nib Nub calls them both.'],
+    bossG: ['Here comes {name}. No jokes this time. Stay sharp, Commander.', '{name} is next. Let us beat them and move on.'],
     mystery: ['Who is that?! Nib Nub cannot see!', 'Something strange is coming out of the broken time...', 'Nib Nub has a funny feeling about this one.'],
     defeat: ['Ouch! Shake it off, Commander.', 'Nib Nub covered his eyes for that one.', 'Even the greatest leaders lose sometimes. Train up and try again!', 'Do not worry. More gold, more soldiers, more fun. We will get them next time!', 'Hmm. Maybe recruit a few more soldiers? Just an idea from Nib Nub.', 'That enemy was strong. But you will be stronger!'],
-    special: ['Kaboom! That was {sp}!', 'Nice {sp}, {name}!', '{sp}! Nib Nub did not see that coming.', "Ooh, sparkly. That was {name}'s {sp}.", 'Did you see that? {sp}! Again, again!'],
-    foeSpecial: ['Uh oh! {name} used {sp}!', 'Watch out, Commander! That was {sp}.', 'Hey, no fair, {name}!', '{sp}?! Nib Nub felt that one in his antennae.'],
+    special: ['Kaboom! That was {sp}!', 'Nice {sp}, {call}!', '{sp}! Nib Nub did not see that coming.', "Ooh, sparkly. That was {name}'s {sp}.", 'Did you see that? {sp}! Again, again!', 'Go, {call}, go!'],
+    specialG: ['That was {sp}.', '{sp}. The enemy felt that.'],
+    foeSpecial: ['Uh oh! {name} used {sp}!', 'Watch out, Commander! That was {sp}.', 'Hey, no fair, {call}!', '{sp}?! Nib Nub felt that one in his antennae.'],
+    foeSpecialG: ['Watch out, Commander! That was {sp}.', '{sp}! Hold the line!'],
     divine: ['Whoa! A Divine doctrine! Nib Nub has only ever seen one in a museum.', 'Is that... glowing? {doc}! Pick it, pick it, pick it!', "A Divine doctrine! Nib Nub's antennae are tingling all the way to the tips!", 'Gold! Shiny! Divine! Nib Nub needs to sit down.', '{doc}?! Commander, that almost never shows up!'],
     divineS: ["A Divine doctrine. Beginner's luck, Commander. Take it before it notices.", "{doc}. Nib Nub found one of those once. Nib Nub's was shinier."],
     divineP: ['A Divine doctrine. Even Nib Nub is impressed, and Nib Nub is never impressed.', '{doc}? The universe is showing off for you. Nib Nub allows it.'],
     divineA: ['Divine! Even the Controller of the Infinite Universe does not see these often.', '{doc}! Quick, take it before the timeline breaks again.'],
     prestige: ['{name} learned {sp}! Nib Nub is so proud.', 'New special for {name}: {sp}! Try it out!', '{name} is stronger than ever. And has a new trick: {sp}!'],
+    prestigeG: ['{name} learned {sp}.', 'New special: {sp}.'],
     rift: ['Whoa, the Time Rift tickles!', 'Back to the beginning, but stronger. Nib Nub likes this plan.', 'Here we go again! Nib Nub packed a lunch this time.'],
     eraAny: ['Welcome to the {era}! Nib Nub likes the view.', 'The {era}! Everything looks so different here.', 'Whoosh! We landed in the {era}. Mind the new enemies!'],
     era: [
@@ -2697,7 +2820,7 @@
     used.push(i);
     return list[i];
   }
-  const fill = (txt, o) => txt.replace(/\{(\w+)\}/g, (_, k) => (o[k] !== undefined ? o[k] : ''));
+  const fill = (txt, o) => txt.replace(/\{(\w+)\}/g, (_, k) => (o[k] !== undefined ? o[k] : '')).replace(/(^|[.!?]\s+)([a-z])/g, (m, a, c) => a + c.toUpperCase());
 
   const guideEl = $('#guide');
   const gEvents = new Set();
@@ -2843,6 +2966,17 @@
   }
   function chat(set, o, important) {
     if (!chatOn()) return;
+    if (o && o.lid) {
+      o.name = nibName(o.lid);
+      o.name2 = nibName(o.lid, o.name);
+      o.call = o.name.replace(/^the /, ''); // how he speaks to them directly
+      if (o.title === undefined) o.title = LEADER[o.lid].title.replace(/^The /, 'the ');
+      if (grim(o.lid) && CHAT[set + 'G']) {
+        const q = fill(pick(set + 'G'), o);
+        chatQ = { text: q, important };
+        return;
+      }
+    }
     if (set !== 'era' || mood() !== 'P' || Math.random() > 0.4) set = set === 'era' ? set : moodSet(set);
     else set = 'eraP';
     const text = fill(set === 'era' ? (o.i !== undefined && CHAT.era[o.i] && Math.random() < 0.75 ? CHAT.era[o.i] : pick('eraAny')) : pick(set), o || {});
@@ -2935,19 +3069,18 @@
   });
   CW.on('victory', (r) => {
     if (!r || !r.lid) return;
-    const name = short(r.lid);
     if (r.lid === 'nibnub') {
       if (r.res === 'recruit' && !S().guide.seen.finale) setTimeout(storyFinale, 1100);
       return;
     }
-    if (r.res === 'recruit') chat('joins', { name: LEADER[r.lid].name }, true);
-    else if (r.res === 'star') chat('star', { name });
+    if (r.res === 'recruit') chat('joins', { lid: r.lid }, true);
+    else if (r.res === 'star') chat('star', { lid: r.lid });
   });
   CW.on('stage', (info) => {
     if (info.isBoss && info.bossId === 'nibnub' && !S().roster.nibnub && !S().guide.seen.reveal && started) return setTimeout(storyReveal, 350);
     if (!info.isBoss || !S().guide.seen.boss) return;
     if (info.mystery) chat('mystery', {});
-    else if (Math.random() < 0.7) chat('boss', { name: LEADER[info.bossId].name, title: LEADER[info.bossId].title.replace(/^The /, 'the ') });
+    else if (Math.random() < 0.7) chat('boss', { lid: info.bossId });
   });
   CW.on('command', () => {
     const B = CW.battle();
@@ -2956,9 +3089,9 @@
   CW.on('special', (e) => {
     if (e.side === 'a' && gCur && gCur.tip && gCur.tip.ev2 === 'special') return stopTalking();
     if (Math.random() > (e.side === 'a' ? 0.12 : 0.35)) return;
-    chat(e.side === 'a' ? 'special' : 'foeSpecial', { name: short(e.lid), sp: e.name });
+    chat(e.side === 'a' ? 'special' : 'foeSpecial', { lid: e.lid, sp: e.name });
   });
-  CW.on('prestige', (e) => chat('prestige', { name: LEADER[e.lid].name, sp: CW.SPECIALS[e.lid][e.rank][0] }, true));
+  CW.on('prestige', (e) => chat('prestige', { lid: e.lid, sp: CW.SPECIALS[e.lid][e.rank][0] }, true));
   // the Guide page: every lesson heard so far, by topic
   function renderGuide() {
     const st = S();

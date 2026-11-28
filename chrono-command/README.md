@@ -143,7 +143,10 @@ in the top corner). Between lessons he chats during battles in little bubbles: w
 the start of leader battles and mystery fights, in each new era (with a joke for every era), after big specials on either
 side, after a loss, on a prestige or a Time Rift, and now and then with a friendly hint. Each set of lines is used in turn,
 so he doesn't say the same thing twice in a row. Lessons and chatter can each be turned off, or his lessons started again,
-in Settings; saves from before the guide skip the basics.
+in Settings; saves from before the guide skip the basics. He never calls leaders by their full name: each has a
+nickname or two of his (Chiefy, Mama Tusks, Ka-Boom, Salad Caesar, Boney, Honest Abe, Mister Horns), using the one
+history gave them where there is one, and his welcomes and leader-battle intros play with them. Leaders behind mass
+killings and dictatorships get no nicknames and no jokes, just their surname and a plain line.
 
 **The story (spoilers).** Nib Nub starts out sweet and helpful. As you travel through the eras he gets smug, and near the
 end of the time pathway he turns pompous and mocks you now and then, with hints about who he really is. Switch his lines
