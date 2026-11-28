@@ -148,6 +148,13 @@
         case 'lose': [392, 330, 262, 196].forEach((f, i) => tone(f, 0.18, 'triangle', 0.05, 1, i * 0.13)); break;
         case 'buy': tone(660, 0.05, 'square', 0.025); tone(880, 0.07, 'square', 0.025, 1, 0.04); break;
         case 'era': [392, 523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.12, 'square', 0.035, 1, i * 0.09)); break;
+        case 'divine':
+          // a held, bright chord, a rising golden arpeggio over it, then a shower of high sparkles
+          [523, 659, 784, 988].forEach((f) => tone(f, 1.6, 'triangle', 0.022));
+          [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone(f, 0.22, 'square', 0.022, 1, 0.08 + i * 0.085));
+          [3136, 2637, 3520, 2960, 3951, 3136].forEach((f, i) => tone(f, 0.12, 'sine', 0.018, 1, 0.66 + i * 0.07));
+          tone(1047, 1.1, 'sine', 0.02, 1, 0.66);
+          break;
       }
     }
     return { ensure, play };
@@ -2266,6 +2273,26 @@
       <h3>Leaders</h3><div class="cmdrow">${cmdRow}</div>${cmdChooser}
       <p class="note">Build your army any time in the Army tab.</p>
       <div class="acts">${c.picks ? '<button class="btn ghost" data-act="later">Decide later</button>' : '<button class="btn" data-act="close">Back to battle</button>'}</div>`;
+    const sig = c.picks ? c.offers.join(',') : '';
+    if (sig && sig !== offerSig) {
+      offerSig = sig;
+      const div = c.offers.find((id) => DOC[id].r === 4);
+      if (div) divineMoment(DOC[div]);
+    }
+    if (!c.picks) offerSig = '';
+  }
+  // a Divine doctrine on the table: a heavenly chime, a golden flash over the council, and Nib Nub can't contain himself
+  let offerSig = '';
+  function divineMoment(d) {
+    SFX.play('divine');
+    el.dlg.classList.remove('divine');
+    void el.dlg.offsetWidth;
+    el.dlg.classList.add('divine');
+    clearTimeout(divineMoment._t);
+    divineMoment._t = setTimeout(() => el.dlg.classList.remove('divine'), 1800);
+    if (!chatOn() || (gCur && gCur.tip)) return;
+    const set = moodSet('divine');
+    showChat(fill(pick(set), { doc: d.name }), true, 'council');
   }
 
   // a recruited leader's page offers their team slots: commander, or partner in place of someone
@@ -2509,6 +2536,10 @@
     defeat: ['Ouch! Shake it off, Commander.', 'Nib Nub covered his eyes for that one.', 'Even the greatest leaders lose sometimes. Train up and try again!', 'Do not worry. More gold, more soldiers, more fun. We will get them next time!', 'Hmm. Maybe recruit a few more soldiers? Just an idea from Nib Nub.', 'That enemy was strong. But you will be stronger!'],
     special: ['Kaboom! That was {sp}!', 'Nice {sp}, {name}!', '{sp}! Nib Nub did not see that coming.', "Ooh, sparkly. That was {name}'s {sp}.", 'Did you see that? {sp}! Again, again!'],
     foeSpecial: ['Uh oh! {name} used {sp}!', 'Watch out, Commander! That was {sp}.', 'Hey, no fair, {name}!', '{sp}?! Nib Nub felt that one in his antennae.'],
+    divine: ['Whoa! A Divine doctrine! Nib Nub has only ever seen one in a museum.', 'Is that... glowing? {doc}! Pick it, pick it, pick it!', "A Divine doctrine! Nib Nub's antennae are tingling all the way to the tips!", 'Gold! Shiny! Divine! Nib Nub needs to sit down.', '{doc}?! Commander, that only shows up once in a hundred tries!'],
+    divineS: ["A Divine doctrine. Beginner's luck, Commander. Take it before it notices.", "{doc}. Nib Nub found one of those once. Nib Nub's was shinier."],
+    divineP: ['A Divine doctrine. Even Nib Nub is impressed, and Nib Nub is never impressed.', '{doc}? The universe is showing off for you. Nib Nub allows it.'],
+    divineA: ['Divine! Even the Controller of the Infinite Universe does not see these often.', '{doc}! Quick, take it before the timeline breaks again.'],
     prestige: ['{name} learned {sp}! Nib Nub is so proud.', 'New special for {name}: {sp}! Try it out!', '{name} is stronger than ever. And has a new trick: {sp}!'],
     rift: ['Whoa, the Time Rift tickles!', 'Back to the beginning, but stronger. Nib Nub likes this plan.', 'Here we go again! Nib Nub packed a lunch this time.'],
     eraAny: ['Welcome to the {era}! Nib Nub likes the view.', 'The {era}! Everything looks so different here.', 'Whoosh! We landed in the {era}. Mind the new enemies!'],
@@ -2638,8 +2669,8 @@
     stopTalking();
     showChat(fill(pick(CHAT[set] ? set : on ? 'on' : 'off'), {}), true);
   }
-  function showChat(text, force) {
-    gCur = { chat: true, force: !!force };
+  function showChat(text, force, modal) {
+    gCur = { chat: true, force: !!force, modal: modal || null };
     guideEl.className = 'guide chat';
     guideEl._mode = '';
     guideEl.innerHTML = `<img class="nib" src="img/nibnub.png" alt="Nib Nub"><div class="g-b"><small>Nib Nub</small><p data-say></p></div>`;
@@ -2667,7 +2698,8 @@
     let host = document.body;
     let mode = '';
     const tip = gCur && gCur.tip;
-    if (tip && tip.modal && modalKind === tip.modal) {
+    const gm = (tip && tip.modal) || (gCur && gCur.modal);
+    if (gm && modalKind === gm) {
       host = el.modal;
       mode = 'inm';
     } else if (!el.sheet.hidden) {
@@ -2717,7 +2749,8 @@
       if (tip && !lessonsOn()) return stopTalking();
       if (gCur.chat && !chatOn() && !gCur.force) return stopTalking();
       // a dialog that isn't his moves him out of the way (lessons are already heard, so nothing repeats)
-      if ((tip && tip.modal && modalKind !== tip.modal) || (!(tip && tip.modal) && modalKind)) return stopTalking();
+      const gm = (tip && tip.modal) || gCur.modal;
+      if ((gm && modalKind !== gm) || (!gm && modalKind)) return stopTalking();
       if (tip && tip.done && tip.done(st)) return stopTalking();
       if (gCur.chat && !gCur.force && (!el.sheet.hidden || busy)) return stopTalking();
       if (guideEl.hidden !== busy) {

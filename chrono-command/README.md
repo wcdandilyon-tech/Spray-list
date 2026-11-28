@@ -83,7 +83,9 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
   | Divine | 1% | 4 | Divine Mandate (+60% ATK and HP, +15% attack speed), Eternal Empire, Wrath of the Heavens, Golden Age |
 
   A tier with nothing left to take falls to the nearest tier below. The odds show on the War Council and the Doctrines
-  page; cards are coloured by tier (Divine glows gold) and owned doctrines are listed rarest first. In bot tests a typical
+  page; cards are coloured by tier (Divine glows gold) and owned doctrines are listed rarest first. When a Divine
+  doctrine turns up among the offers, a heavenly chime plays, the council flashes gold and Nib Nub reacts above it
+  (his line changes with his mood through the story; the chime follows the Sound setting, Nib Nub his chat setting). In bot tests a typical
   run gets about 6% further in four hours with the new tiers, and lucky runs that draw a Mythical or Divine early go much
   further. Once the enemy leader falls, 20 seconds of mopping up decides the battle in your favour (no more stalemates
   against a few leftover soldiers), and a leader commanding from behind steps in when hardly anyone is left to command.
