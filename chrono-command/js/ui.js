@@ -1037,7 +1037,7 @@
   const hud = {
     label: $('#hudLabel'), sub: $('#hudSub'), tug: $('#hudTug'), a: $('#hudA'), e: $('#hudE'), boss: $('#hudBoss'), bossName: $('#hudBossName'),
     time: $('#hudTime'), bossHp: $('#hudBossHp'), bossT: $('#hudBossT'), banner: $('#banner'), bt: $('#bannerT'), bs: $('#bannerS'),
-    bossSp: $('#hudBossSp'), sb: $('#sbanner'), sbT: $('#sbT'), sbS: $('#sbS'),
+    bossSp: $('#hudBossSp'), chg: $('#hudChg'), sb: $('#sbanner'), sbT: $('#sbT'), sbS: $('#sbS'),
   };
   function setW(node, f) {
     const w = (Math.max(0, Math.min(1, f || 0)) * 100).toFixed(1) + '%';
@@ -1065,6 +1065,8 @@
       setW(hud.bossT, B.bossT / B.bossTMax);
       setW(hud.bossSp, (B.bossMeter || 0) / 100);
     }
+    // the enemy leader stands alone: say so, because every hit on them now fills your special meters
+    setHidden(hud.chg, !CW.bossAlone());
     let t = '';
     let sub = '';
     let c = 'banner';
@@ -1638,15 +1640,17 @@
         sps: Array.from(el.deck.querySelectorAll('[data-sp]')).map((i) => ({ i, lid: i.dataset.sp })),
       };
     }
+    const alone = CW.bossAlone();
     for (const m of deckEls.sps) {
       const v = CW.meter(m.lid);
       const cost = CW.special(m.lid).cost;
       setW(m.i, Math.min(1, v / cost));
       const c = m.i.closest('.chip');
       const gl = CW.prestigeGoal(m.lid);
-      const st = (v >= cost ? 'ready' : v >= cost * 0.6 ? 'half' : '') + (gl && gl.done ? ' pre' : '');
+      const chg = alone && v < cost && CW.heroAlive(m.lid);
+      const st = (v >= cost ? 'ready' : v >= cost * 0.6 ? 'half' : '') + (gl && gl.done ? ' pre' : '') + (chg ? ' chg' : '');
       if (c._st !== st) {
-        c.classList.remove('ready', 'half', 'pre');
+        c.classList.remove('ready', 'half', 'pre', 'chg');
         st.split(' ').filter(Boolean).forEach((k) => c.classList.add(k));
         c._st = st;
       }
@@ -2376,6 +2380,7 @@
   function showModal(kind, html) {
     modalKind = kind;
     el.dlg.innerHTML = html;
+    el.modal.classList.toggle('stuck', kind === 'start' || kind === 'story');
     el.modal.hidden = false;
     const f = el.dlg.querySelector('button');
     if (f && kind !== 'council') f.focus({ preventScroll: true });
@@ -2529,6 +2534,7 @@
     if (!S().council) return;
     picker = null;
     modalKind = 'council';
+    el.modal.classList.remove('stuck');
     el.modal.hidden = false;
     renderCouncil();
   }
@@ -2800,6 +2806,7 @@
   const prestigeReady = () => Object.keys(S().roster).find((id) => { const gl = CW.prestigeGoal(id); return gl && gl.done; });
   // Nib Nub's lessons. Each one is a little conversation that plays once, the first time it matters; it counts as heard
   // the moment he starts, so it never repeats (it stays in his Guide). d() gives the lines he says, one page at a time.
+  const COARSE = matchMedia('(pointer: coarse)');
   const TIPS = [
     { id: 'welcome', sec: 'Basics', t: 'Hello, Commander!', d: () => ['Greetings, Commander! I am Nib Nub. I come from a planet very, very far away.', 'My spaceship got lost in time, so now Nib Nub travels with you. I will do my best to help!', 'Here is the big secret: your army fights all by itself. Your job is to make it stronger.'], when: () => true },
     { id: 'tap', sec: 'Basics', t: 'Bonk them from the sky!', d: () => ['Want to help in the fight? Tap anywhere on the battlefield and a strike falls on the enemy.', 'Go on, tap! Nib Nub loves this part.'], target: '#screen', when: () => B_().phase === 'fight', done: (st) => st.stats.taps > 0 },
@@ -2807,10 +2814,12 @@
     { id: 'gold', sec: 'Army', t: 'Shiny gold!', d: () => ['Shiny! Every enemy you beat drops gold.', 'Nib Nub says: spend it! Open Army and tap Recruit to get more soldiers.'], target: '[data-sc="army"]', tab: 'army', when: (st) => (st.stage >= 2 || st.stats.kills >= 12) && st.gold >= cheapestRecruit() },
     { id: 'room', sec: 'Army', t: 'Only so much room', d: () => ['Your army can only fit so many soldiers.', 'Foot soldiers take 1 space, riders take 2 and big machines take 4. Every new era gives you more room.'], target: '.capline', when: () => !el.sheet.hidden && tab === 'army' },
     { id: 'train', sec: 'Army', t: 'Recruit or train?', d: () => ['Recruit buys one more soldier. Train +1 makes every soldier of that kind stronger, and they attack a little faster too.', 'Both are good! And Auto-build always sends your best soldiers into battle.'], target: '.buys', when: (st) => !el.sheet.hidden && tab === 'army' && st.guide.seen.room },
+    { id: 'swipe', sec: 'Basics', t: 'Done looking?', d: () => ['Swipe down on this menu to put it away. Whoosh!', 'It works on every info card too: leader pages, special cards, and even on Nib Nub when he talks too much.'], when: () => !el.sheet.hidden && COARSE.matches },
     { id: 'boss', sec: 'Leaders', t: 'A famous leader!', d: () => ['Ooh, a famous leader from history!', 'Beat them before the timer runs out, and they will join your side. Nib Nub is hiding behind you, just in case.'], target: '#hudBoss', when: () => B_().info.isBoss && !B_().info.mystery },
     { id: 'lose', sec: 'Basics', t: 'Oops! That is okay', d: () => ['Oops! That is okay. Nib Nub loses all the time!', 'Your army steps back to an easier stage to earn more gold. Make it stronger, and it will try again by itself.'], ev: 'defeat' },
     { id: 'council', sec: 'Leaders', t: 'War Council', d: () => ['You won! Welcome to the War Council.', 'Pick one doctrine. It is a bonus for your whole army, and it lasts until your next Time Rift.'], modal: 'council', when: (st) => !!st.council && modalKind === 'council' },
     { id: 'special', sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture to use it. Kaboom! Press and hold the picture to read what it does.'], target: '#deck .chip.ready', when: anyReady, ev2: 'special' },
+    { id: 'alone', sec: 'Leaders', t: 'All alone!', d: () => ['Look! The enemy leader has no soldiers left. They are all alone.', 'Now every hit on them fills your special meters, and the meters keep charging by themselves. See the bars shimmer and the little + signs?', 'When a picture glows, tap it and use that special. Bonk!'], target: '#deck', when: () => CW.bossAlone() && el.sheet.hidden },
     { id: 'team', sec: 'Leaders', t: 'Your team', d: () => ['You lead with one commander and two helpers called partners.', 'Open Team to swap them. The commander gives the biggest bonus.'], target: '[data-sc="command"]', tab: 'command', when: (st) => Object.keys(st.roster).length > 3 },
     { id: 'position', sec: 'Leaders', t: 'Front or back?', d: () => ['Some leaders are fighters. They love the front!', "Some are thinkers. They like to stay behind the army. In Team, a star shows each leader's best place."], target: '[data-sc="command"]', tab: 'command', when: (st) => st.guide.seen.team && st.stage >= 12 },
     { id: 'skills', sec: 'Army', t: 'Soldier skills', d: () => ['Soldiers can learn skills, like Sharpened or Shield Wall!', 'Open Army and tap + Equip. More slots open at level 10 and level 30.'], target: '[data-sc="army"]', tab: 'army', when: (st) => st.stage >= 9 },
@@ -3220,7 +3229,7 @@
     storyQ = Object.assign({ i: 0 }, q);
     modalKind = 'story';
     el.modal.hidden = false;
-    el.modal.classList.add('cine');
+    el.modal.classList.add('cine', 'stuck');
     storyPage();
     SFX.play(q.evil ? 'bosscast' : 'cast');
   }
@@ -3321,7 +3330,77 @@
     };
     idle(work);
   }
-  CW.ui = { save, toast, openCouncil };
+  // ------------------------------------------------------------ swipe down to put things away
+  // The menus, dialogs (leader pages and the like), the special card, the Codex quick look and Nib Nub's bubble follow
+  // a finger dragged down and close once it passes a point or flicks; dragged less, they spring back. Inside anything
+  // that scrolls, a swipe only counts from the top, so scrolling back up never closes a menu by accident.
+  function swipeAway(box, close, canClose) {
+    box.dataset.swipe = '';
+    let g = null;
+    const reset = () => {
+      box.style.transition = '';
+      box.style.transform = '';
+      box.style.opacity = '';
+      box.classList.remove('swiping');
+    };
+    box.addEventListener('touchstart', (e) => {
+      g = null;
+      if (e.touches.length !== 1 || e.target.closest('[data-swipe]') !== box) return;
+      if (e.target.closest('input,textarea,select,[data-hold]') || (canClose && !canClose())) return;
+      let top = true;
+      for (let n = e.target; n && n !== box.parentNode; n = n.parentNode) if (n.scrollTop > 0) top = false;
+      const t = e.touches[0];
+      g = { x: t.clientX, y: t.clientY, top, on: false, dy: 0, v: 0, ly: 0, lt: performance.now() };
+    }, { passive: true });
+    box.addEventListener('touchmove', (e) => {
+      if (!g) return;
+      const t = e.touches[0];
+      const dx = t.clientX - g.x;
+      const dy = t.clientY - g.y;
+      if (!g.on) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        if (!g.top || dy <= 0 || Math.abs(dx) > dy) return (g = null);
+        g.on = true;
+        box.style.transition = 'none';
+        box.classList.add('swiping');
+      }
+      if (e.cancelable) e.preventDefault();
+      const now = performance.now();
+      g.dy = Math.max(0, dy);
+      g.v = 0.6 * g.v + (0.4 * (g.dy - g.ly)) / Math.max(1, now - g.lt);
+      g.ly = g.dy;
+      g.lt = now;
+      box.style.transform = `translateY(${g.dy}px)`;
+      box.style.opacity = String(Math.max(0.35, 1 - g.dy / (box.offsetHeight * 1.6 + 60)));
+    }, { passive: false });
+    const end = () => {
+      const h = g;
+      g = null;
+      if (!h || !h.on) return;
+      const go = h.dy > Math.min(110, box.offsetHeight * 0.3) || (h.v > 0.45 && h.dy > 28);
+      box.style.transition = 'transform .17s ease-out, opacity .17s ease-out';
+      if (go) {
+        box.style.transform = `translateY(${Math.max(box.offsetHeight, 120) + 40}px)`;
+        box.style.opacity = '0';
+        setTimeout(() => {
+          reset();
+          close();
+        }, 170);
+      } else {
+        box.style.transform = '';
+        box.style.opacity = '';
+        setTimeout(reset, 190);
+      }
+    };
+    box.addEventListener('touchend', end);
+    box.addEventListener('touchcancel', end);
+  }
+  swipeAway(el.sheet.querySelector('.sheet-in'), closeSheet);
+  swipeAway(el.dlg, closeModal, () => modalKind && modalKind !== 'start' && modalKind !== 'story');
+  swipeAway(el.spop, closeSpecials);
+  swipeAway(peekEl, unpeek);
+  swipeAway(guideEl, stopTalking, () => !!gCur);
+  CW.ui = { save, toast, openCouncil, tips: () => TIPS.map((t) => t.id) };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && hot.snapshot) hot.snapshot(() => (started ? { save: CW.serialize() } : {}));

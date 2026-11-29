@@ -61,7 +61,9 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
   switch to another of their specials; tap the battlefield to put that card away (that tap doesn't strike). With a
   keyboard, Enter opens the card, which then has a Use button. Meters fill as your army defeats enemy soldiers; in a
   leader battle, once the enemy leader stands alone, they fill from the blows struck at the leader instead (every 1%
-  of the leader's health: 1.2 points) plus a slow trickle of 2 points a second, so specials still come.
+  of the leader's health: 1.2 points) plus a steady charge of 5 points a second (`CFG.aloneCharge`), so specials
+  still come. While that lasts, the meters shimmer, each charging leader gets a small **+** badge, the leader's bar at
+  the top says **Alone! Meters charging**, and the first time it happens Nib Nub explains it.
   Auto specials fires a charged special after 4 seconds. Enemy leaders have a meter too; once time shatters they may use
   any of their three.
 - **Leader prestige (after the main story).** Leaders start with only their first special. Prestige opens once the main
@@ -166,6 +168,13 @@ and counts of them, are left out, so later eras and the mystery leaders stay sec
 for a quick look (title, class, best position, level, stars and the special they have equipped); press and hold it to
 open their whole page (bio, attributes, all three specials, prestige goals, Make commander). A tap anywhere else closes
 the quick look. A search box appears once you have more than 12 leaders.
+
+On touch screens, anything you open to read can be **swiped down** to put it away: the menu sheet (from its top bar,
+or from the top of its list, so scrolling back up never closes it), leader pages and other dialogs, the special card,
+the Codex quick look and Nib Nub's speech bubble. They follow your finger and close once dragged far enough or
+flicked; a short drag springs back. A grab bar at the top of the menu and dialogs shows they can be swiped, and Nib Nub
+mentions it the first time you open a menu. Swiping the War Council away is the same as **Decide later**; only the
+opening story and choosing your first leader need a button.
 
 The battlefield fills the whole screen on every device. A slim bar on top shows the era, stage and resources; the dock at
 the bottom holds your leaders (tap one to fire their special, press and hold to read it), the next-leader tracker and a six-button bar: **Army**, **Team**

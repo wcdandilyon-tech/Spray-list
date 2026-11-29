@@ -8,6 +8,7 @@
 
   // ------------------------------------------------------------ tuning
   const CFG = (CW.CFG = {
+    aloneCharge: 5, // meter points a second while the enemy leader stands alone (on top of the share from hits)
     growth: 1.11, // enemy power per stage
     eraPow: 2.6, // unit power per era
     lvlStep: 0.15, // +15% base per level
@@ -1181,8 +1182,10 @@
     });
   }
   // once the enemy leader stands alone there is no one left to defeat, so the meters fill from the blows struck at
-  // the leader instead (every 1% of their health: 1.2 points), plus a slow trickle (2 points a second)
+  // the leader instead (every 1% of their health: 1.2 points), plus a steady charge (CFG.aloneCharge points a second)
+  // so the bars visibly climb even against a leader who barely takes damage
   const bossAlone = () => B.boss && B.boss.alive && B.aliveE <= 1;
+  CW.bossAlone = () => !!(B && B.phase === 'fight' && bossAlone());
   CW.meter = (lid) => (S.meter && S.meter[lid]) || 0;
   // the enemy leader's special: their signature on the pathway; once time shatters, any of their three
   CW.bossSpecial = function () {
@@ -1663,7 +1666,7 @@
     if (B.boss && B.boss.alive) {
       B.bossT -= dt;
       if (B.bossT <= 0) return lose('time');
-      if (bossAlone()) chargeMeters(2 * dt);
+      if (bossAlone()) chargeMeters(CFG.aloneCharge * dt);
     }
     aliveA = 0;
     aliveE = 0;
