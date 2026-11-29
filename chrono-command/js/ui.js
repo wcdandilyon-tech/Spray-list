@@ -1595,7 +1595,7 @@
       .filter(Boolean)
       .map((lid, i) => `<button class="chip ${i === 0 ? 'main' : ''}" data-card="${lid}" title="${esc(LEADER[lid].name)}: tap to use their special, press and hold to read it"><img class="px" src="${CW.headURL(lid)}" alt="">${kicon(CW.special(lid).t, 'cki').replace('class="ki cki"', 'class="cki"')}<span><span class="cn">${esc(short(lid))}</span><span class="hp${i === 0 ? ' main' : ''}"><i data-hp="${lid}"></i></span><span class="spm"><i data-sp="${lid}"></i></span></span></button>`)
       .join('');
-    if (!el.sheet.hidden && tab === 'command') renderPanel();
+    if (!el.sheet.hidden && tab === 'command') updatePanel(); // redraws only if the team itself changed
   }
   // the Commanders sheet: full cards with each leader's attributes
   // a Team card's specials: the one in use, with the rest (and prestige) folded away until you open them
@@ -1608,11 +1608,35 @@
     const ready = gl && gl.done;
     return `<details class="spfold"${ready || spOpen.has(lid) ? ' open' : ''}><summary><span class="kn">${kicon(sp.t)}<b>${esc(sp.name)}</b></span><em>${ready ? 'Prestige ready!' : open + ' of 3 specials'}</em></summary><ul class="sps2">${specialRows(lid, true)}</ul></details>`;
   }
+  // Team: your three spots up top, your other leaders below. Tap a leader, then the spot you want them in (or a spot,
+  // then a leader); tapping two spots swaps them. Holding a picture opens that leader's page, as in the Codex.
+  let tpick = null; // half a move waiting for its other half: { w } a spot, or { id } a leader
+  let benchQ = '';
   function renderCommand() {
     const st = S();
-    const spare = Object.keys(st.roster).length > [st.main].concat(st.partners).filter(Boolean).length;
+    const team = [st.main, st.partners[0] || null, st.partners[1] || null];
+    const ids = LEADERS.filter((l) => st.roster[l.id]).map((l) => l.id);
+    const bench = ids.filter((id) => !team.includes(id)).sort((a, b) => st.roster[b].lv - st.roster[a].lv || LEADER[a].era - LEADER[b].era);
+    if (tpick && tpick.id && !st.roster[tpick.id]) tpick = null;
+    const spot = (w) => (w === 0 ? 'commander' : 'partner');
+    const hint = !tpick
+      ? bench.length || team[1] || team[2]
+        ? 'Tap a leader, then the spot you want them in. Hold a picture to read about them.'
+        : 'Beat leader battles to recruit more leaders for your team.'
+      : tpick.id
+        ? `Now tap a spot for ${esc(short(tpick.id))}.`
+        : `Now tap who goes in the ${spot(tpick.w)} spot${team[tpick.w] ? ', or another spot to swap' : ''}.`;
+    const slot = (id, w) => {
+      const cls = `tslot${w === 0 ? ' main' : ''}${tpick && tpick.w === w ? ' picked' : ''}`;
+      if (!id) return `<div class="${cls}"><button class="tsl empty" data-act="tslot" data-w="${w}"><span class="tq">+</span><b>Open spot</b><small>Partner</small></button></div>`;
+      return `<div class="${cls}"><button class="tsl" data-lead="${id}" data-tap="slot" data-w="${w}" title="${esc(LEADER[id].name)}"><img class="px" src="${CW.portraitURL(id)}" alt=""><b>${esc(short(id))}</b><small>${w === 0 ? 'Commander' : 'Partner'} · <span data-lv="${id}">Lv ${st.roster[id].lv}</span></small></button><button class="buy" data-act="trainl" data-id="${id}" data-hold><span></span><b></b></button></div>`;
+    };
+    const tile = (id) => {
+      const l = LEADER[id];
+      const hay = [l.name, l.title, CLASSES[l.cls].name].join(' ').toLowerCase();
+      return `<button class="cxt${tpick && tpick.id === id ? ' picked' : ''}" data-lead="${id}" data-tap="bench" data-hay="${esc(hay)}" title="${esc(l.name)}"${benchQ && !hay.includes(benchQ) ? ' hidden' : ''}><img class="px" src="${CW.portraitURL(id)}" alt=""><b>${esc(short(id))}</b><span class="cx-r">Lv ${st.roster[id].lv} · ${esc(CLASSES[l.cls].name)}</span></button>`;
+    };
     const card = (lid, i) => {
-      if (!lid) return `<div class="partner box"><div class="who"><b>Open slot</b><small>${spare ? 'Pick one of your leaders as a partner' : 'Win leader battles to recruit partners'}</small>${spare ? `<button class="swapb" data-act="swap" data-w="${i}">Choose a partner</button>` : ''}</div></div>`;
       const L = LEADER[lid];
       const r = st.roster[lid];
       const main = i === 0;
@@ -1620,14 +1644,48 @@
       const pos = CW.leaderPos(lid);
       const pref = CW.prefPos(lid);
       const pb = (v, label) => `<button data-act="pos" data-id="${lid}" data-pos="${v}" aria-pressed="${pos === v}">${label}${pref === v ? '<span class="fit">★</span>' : ''}</button>`;
-      return `<div class="${main ? 'lead' : 'partner'} box" data-card="${lid}"><img class="px" src="${CW.portraitURL(lid)}" alt=""><div class="who"><b>${esc(L.name)} ${pips(lid)}</b><small>${main ? `<span title="${esc(cl.d)}">${esc(cl.name)}</span>` : 'Partner'} · <span class="nw">Lv ${r.lv}</span> ${stars(r.stars)}</small>${spare ? `<button class="swapb" data-act="swap" data-w="${i}">Swap ${main ? 'commander' : 'partner'}</button>` : ''}</div>
+      return `<div class="${main ? 'lead' : 'partner'} box" data-card="${lid}"><img class="px" src="${CW.portraitURL(lid)}" alt=""><div class="who"><b>${esc(L.name)} ${pips(lid)}</b><small>${main ? `<span title="${esc(cl.d)}">${esc(cl.name)}</span>` : 'Partner'} · <span class="nw" data-lv="${lid}">Lv ${r.lv}</span> ${stars(r.stars)}</small></div>
         <div class="pos" role="group" aria-label="Where ${esc(short(lid))} fights" title="${esc(CW.posText(lid))}">${pb('front', 'Front lines')}${pb('back', 'Behind the army')}</div>
         <ul class="attrs">${attrRows(lid, main ? [0, 1, 2] : [1], CW.attrStrength(lid, main ? 'main' : 'partner'))}</ul>
         ${teamSpecials(lid)}</div>`;
     };
     return `<div class="phead"><h2>Team</h2></div>
-      <div class="cards">${card(st.main, 0)}${card(st.partners[0], 1)}${card(st.partners[1], 2)}</div>
+      <p class="note tpnote${tpick ? ' on' : ''}">${hint}</p>
+      <div class="tslots${tpick && tpick.id ? ' wait' : ''}">${team.map(slot).join('')}</div>
+      ${bench.length ? `<div class="sub">Your other leaders · ${bench.length}</div>${bench.length > 12 ? `<div class="cxtop"><input type="search" data-bq placeholder="Find a leader" aria-label="Find a leader" value="${esc(benchQ)}"></div>` : ''}<div class="cxg bench${tpick && tpick.w !== undefined ? ' wait' : ''}">${bench.map(tile).join('')}</div>` : ''}
+      <div class="sub">What your team does</div>
+      <div class="cards">${team.map((id, i) => (id ? card(id, i) : '')).join('')}</div>
       <p class="note">★ marks where each leader fights best.</p>`;
+  }
+  // the second half of a move: put a leader in a spot, or swap two spots
+  function teamTap(t) {
+    const st = S();
+    const team = [st.main, st.partners[0] || null, st.partners[1] || null];
+    const put = (id, w) => {
+      tpick = null;
+      if (placeLeader(id, w)) {
+        SFX.play('buy');
+        toast(`${short(id)} is your ${w === 0 ? 'commander' : 'partner'} now`, '');
+      } else toast('Your commander spot always needs a leader', 'red');
+    };
+    if (t.dataset.tap === 'bench') {
+      const id = t.dataset.lead;
+      if (tpick && tpick.w !== undefined) put(id, tpick.w);
+      else tpick = tpick && tpick.id === id ? null : { id };
+    } else {
+      const w = +t.dataset.w;
+      if (tpick && tpick.id) {
+        if (tpick.id === team[w]) tpick = null;
+        else put(tpick.id, w);
+      } else if (tpick && tpick.w !== undefined && tpick.w !== w) {
+        const a = team[tpick.w];
+        if (a) put(a, w);
+        else if (team[w]) put(team[w], tpick.w);
+        else tpick = { w };
+      } else if (tpick && tpick.w === w) tpick = null;
+      else tpick = { w };
+    }
+    renderPanel();
   }
   let deckEls = null;
   function updateDeck() {
@@ -1896,7 +1954,7 @@
     }
     const presSig = () => JSON.stringify(st.prest) + JSON.stringify(st.spEq) + CW.prestigeUnlocked();
     if (tab === 'leaders') base.push(Object.entries(st.roster).map(([k, r]) => k + r.stars).join(','), presSig());
-    if (tab === 'command') base.push(deckSig, !!st.council, JSON.stringify(st.pos), presSig(), [st.main].concat(st.partners).map((id) => { const gl = CW.prestigeGoal(id); return gl && gl.done ? 1 : 0; }).join(''));
+    if (tab === 'command') base.push([st.main].concat(st.partners).map((id) => st.roster[id].stars + ':' + CW.equippedIndex(id)).join(','), Object.keys(st.roster).length, !!st.council, JSON.stringify(st.pos), presSig(), [st.main].concat(st.partners).map((id) => { const gl = CW.prestigeGoal(id); return gl && gl.done ? 1 : 0; }).join(''));
     if (tab === 'doctrines') base.push(JSON.stringify(st.doctrines), !!st.council);
     if (tab === 'rift') base.push(st.runMax, Math.floor(Math.log10(st.shards + 1) * 20));
     if (tab === 'options') base.push(st.sound, st.auto.push, st.auto.special, st.guide && st.guide.on, st.guide && st.guide.chat);
@@ -1914,19 +1972,28 @@
   function updatePanel() {
     if (panelSig() !== lastSig) return renderPanel();
     const st = S();
+    // buying buttons fill up as you save towards them
+    const money = (b, cost, label, small) => {
+      const ok = cost <= st.gold;
+      setClass(b, 'buy ' + (ok ? 'ok' : 'save'));
+      if (b.disabled === ok) b.disabled = !ok;
+      if (!ok) {
+        const p = Math.floor((100 * st.gold) / cost) + '%';
+        if (b._p !== p) b.style.setProperty('--p', (b._p = p));
+      }
+      setText(b.firstChild, ok || small ? label : label + ' · ' + Math.floor((100 * st.gold) / cost) + '%');
+      setText(b.lastChild, fmt(cost));
+    };
     if (tab === 'army') {
-      // recruit and train buttons fill up as you save towards them
-      const money = (b, cost, label) => {
-        const ok = cost <= st.gold;
-        setClass(b, 'buy ' + (ok ? 'ok' : 'save'));
-        if (b.disabled === ok) b.disabled = !ok;
-        if (!ok) {
-          const p = Math.floor((100 * st.gold) / cost) + '%';
-          if (b._p !== p) b.style.setProperty('--p', (b._p = p));
-        }
-        setText(b.firstChild, ok ? label : label + ' · ' + Math.floor((100 * st.gold) / cost) + '%');
-        setText(b.lastChild, fmt(cost));
-      };
+      const bb = el.panel.querySelector('[data-act="best"]');
+      if (bb) {
+        const best = CW.bestBuy();
+        setText(el.panel.querySelector('[data-bestd]'), best ? bestText(best) : 'Nothing to upgrade yet');
+        if (best) money(bb, best.cost, 'Upgrade');
+        else if (!bb.disabled) bb.disabled = true;
+      }
+      const au = el.panel.querySelector('[data-act="autoup"]');
+      if (au && au.checked !== !!st.auto.upgrade) au.checked = !!st.auto.upgrade;
       el.panel.querySelectorAll('[data-act="recruit"]').forEach((b) => {
         const id = b.dataset.id;
         const n = st.buyMode === 'max' ? Math.max(1, CW.maxRecruit(id)) : st.buyMode;
@@ -1968,13 +2035,22 @@
         if (b.disabled !== dis) b.disabled = dis;
       });
     }
-    if (tab === 'command') updateGoals(el.panel);
+    if (tab === 'command') {
+      updateGoals(el.panel);
+      el.panel.querySelectorAll('[data-act="trainl"]').forEach((b) => money(b, CW.trainCost(b.dataset.id), 'Train', true));
+      el.panel.querySelectorAll('[data-lv]').forEach((s) => setText(s, 'Lv ' + st.roster[s.dataset.lv].lv));
+    }
     if (tab === 'rift') {
       const b = el.panel.querySelector('[data-rift]');
       if (b) setText(b, fmt(CW.riftShards()));
     }
   }
 
+  function bestText(b) {
+    if (b.kind === 'train') return 'Train ' + UNIT[b.id].name + ' to Lv ' + (CW.unitLevel(b.id) + 1);
+    if (b.kind === 'recruit') return 'Recruit one more ' + UNIT[b.id].name;
+    return 'Train ' + short(b.id) + ' to Lv ' + (S().roster[b.id].lv + 1);
+  }
   let reserveOpen = false;
   el.panel.addEventListener('toggle', (e) => {
     if (e.target.matches && e.target.matches('details.reserve')) reserveOpen = e.target.open;
@@ -2022,13 +2098,14 @@
         : '';
       const tr = TRAITS[u.trait] || '';
       return `<div class="ucard ${on ? 'on' : ''}"><img class="px" src="${CW.unitURL(u.id)}" alt=""><div class="nm">${esc(u.name)} <span class="tag ${u.role}">${ROLES[u.role].name}</span></div><div class="meta" title="${esc(tr)}">${esc(ERAS[u.era].name)} · ${CW.cpCost(u.id)} capacity${tr ? ' · ' + esc(tr.split(':')[0]) : ''}</div>${ctl}
-        <div class="buys ${on ? '' : 'one'}"><button class="buy" data-act="recruit" data-id="${u.id}"><span></span><b></b></button>${on ? `<button class="buy" data-act="buy" data-id="${u.id}"><span></span><b></b></button>` : ''}</div>${ua}</div>`;
+        <div class="buys ${on ? '' : 'one'}"><button class="buy" data-act="recruit" data-id="${u.id}" data-hold><span></span><b></b></button>${on ? `<button class="buy" data-act="buy" data-id="${u.id}" data-hold><span></span><b></b></button>` : ''}</div>${ua}</div>`;
     };
     return `<div class="phead"><h2>Army</h2><div class="seg" role="group" aria-label="How many to buy">${[1, 10, 'max']
       .map((m) => `<button data-act="mode" data-m="${m}" aria-pressed="${st.buyMode === m}">${m === 'max' ? 'Max' : '×' + m}</button>`)
       .join('')}</div></div>
       <div class="capline"><span>In battle</span><div class="capbar"><i data-capbar></i></div><b data-cap></b><span data-owned></span></div>
-      <div class="armyopts"><label class="tog"><input type="checkbox" data-act="autobuild" ${st.auto.build ? 'checked' : ''}> Auto-build</label><span class="note">${st.auto.build ? 'Your best soldiers march in by themselves' : 'You choose who marches in'}</span></div>
+      <div class="bestup"><div class="bu-t"><b>Best upgrade</b><small data-bestd></small></div><button class="buy" data-act="best" data-hold><span></span><b></b></button></div>
+      <div class="armyopts"><label class="tog"><input type="checkbox" data-act="autobuild" ${st.auto.build ? 'checked' : ''}><span>Auto-build<small>${st.auto.build ? 'Your best soldiers march in' : 'You choose who marches in'}</small></span></label><label class="tog"><input type="checkbox" data-act="autoup" ${st.auto.upgrade ? 'checked' : ''}><span>Auto-upgrade<small>Spends gold on the best upgrade</small></span></label></div>
       ${renderRanks()}
       <div class="ugrid">${own.map(card).join('')}</div>
       ${fresh.length ? `<div class="sub">Recruit from the ${esc(ERAS[topEra].name)}</div><div class="ugrid">${fresh.map(card).join('')}</div>` : ''}
@@ -2160,7 +2237,10 @@
     cxHold.t.classList.remove('pressing');
     const h = cxHold;
     cxHold = null;
-    if (tap && !h.opened) peek(h.id, h.t);
+    if (tap && !h.opened) {
+      if (h.t.dataset.tap) teamTap(h.t);
+      else peek(h.id, h.t);
+    }
   }
   el.panel.addEventListener('pointerup', (e) => { if (cxHold) cxEnd(true); });
   el.panel.addEventListener('pointercancel', () => cxEnd(false));
@@ -2173,7 +2253,7 @@
   // keyboards: Enter opens the whole page
   el.panel.addEventListener('click', (e) => {
     const t = e.target.closest('[data-lead]');
-    if (t && e.detail === 0) openLeader(t.dataset.lead);
+    if (t && e.detail === 0) t.dataset.tap ? teamTap(t) : openLeader(t.dataset.lead);
   });
   function filterCodex() {
     const q = cxQuery.trim().toLowerCase();
@@ -2238,22 +2318,20 @@
     SFX.ensure();
     const st = S();
     const act = b.dataset.act;
+    // buttons that repeat while held act here on a tap or a key press; a hold has already done its work
+    if (b.hasAttribute('data-hold')) {
+      if (b._rep) b._rep = false;
+      else holdStep(b);
+      return;
+    }
     if (act === 'mode') {
       st.buyMode = b.dataset.m === 'max' ? 'max' : +b.dataset.m;
       renderPanel();
-    } else if (act === 'buy') {
-      const n = st.buyMode === 'max' ? 'max' : st.buyMode;
-      if (CW.buyUnit(b.dataset.id, n)) SFX.play('buy');
-      updatePanel();
-    } else if (act === 'inc' || act === 'dec') {
-      if (!b.hasAttribute('data-hold') || e.detail === 0) armyStep(b);
     } else if (act === 'pos') {
       CW.setPos(b.dataset.id, b.dataset.pos);
       renderPanel();
-    } else if (act === 'recruit') {
-      if (CW.recruit(b.dataset.id, st.buyMode === 'max' ? 'max' : st.buyMode)) SFX.play('buy');
-      updatePanel();
-    } else if (act === 'uaslot') openUAttr(b.dataset.id, +b.dataset.i);
+    } else if (act === 'tslot') teamTap(b);
+    else if (act === 'uaslot') openUAttr(b.dataset.id, +b.dataset.i);
     else if (act === 'champ') openRanks();
     else if (act === 'guidereset') {
       st.guide = { seen: {}, on: true, chat: st.guide.chat };
@@ -2271,7 +2349,6 @@
       CW.setChamp(b.dataset.id, false);
       renderPanel();
     } else if (act === 'council') openCouncil();
-    else if (act === 'swap') openSwap(+b.dataset.w);
     else if (act === 'leader') openLeader(b.dataset.id);
     else if (act === 'openguide') openSheet('guide');
     else if (act === 'rift') openRiftConfirm();
@@ -2315,6 +2392,27 @@
     CW.setCount(id, n + (b.dataset.act === 'inc' ? 1 : -1));
     updatePanel();
   }
+  // one step of a button that repeats while held: +/- soldiers, Recruit, Train, a leader's Train and Upgrade
+  function holdStep(b) {
+    const act = b.dataset.act;
+    if (act === 'inc' || act === 'dec') {
+      armyStep(b);
+      return true;
+    }
+    const st = S();
+    const id = b.dataset.id;
+    const n = st.buyMode === 'max' ? 'max' : st.buyMode;
+    let ok = false;
+    if (act === 'buy') ok = CW.buyUnit(id, n);
+    else if (act === 'recruit') ok = CW.recruit(id, n);
+    else if (act === 'trainl') ok = CW.train(id);
+    else if (act === 'best') ok = CW.buyBest();
+    if (ok) SFX.play('buy');
+    updatePanel();
+    return ok;
+  }
+  // +/- step at once and keep going while held; buying buttons wait a moment before repeating, so a finger that
+  // starts a scroll on one never buys anything (the browser cancels the press as soon as the page scrolls)
   let holdT = null;
   const stopHold = () => {
     clearTimeout(holdT);
@@ -2322,14 +2420,17 @@
   };
   el.panel.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('[data-hold]');
-    if (!b || b.disabled) return;
+    if (!b || b.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
     SFX.ensure();
-    armyStep(b);
-    let gap = 320;
+    const army = b.dataset.act === 'inc' || b.dataset.act === 'dec';
+    b._rep = army;
+    if (army) armyStep(b);
+    let gap = army ? 320 : 450;
     const rep = () => {
       if (!b.isConnected || b.disabled) return stopHold();
-      armyStep(b);
-      gap = Math.max(45, gap * 0.8);
+      b._rep = true;
+      if (!holdStep(b) && !army) return stopHold();
+      gap = Math.max(army ? 45 : 70, gap * 0.8);
       holdT = setTimeout(rep, gap);
     };
     stopHold();
@@ -2340,6 +2441,10 @@
     if (e.target.matches('[data-cx]')) {
       cxQuery = e.target.value;
       filterCodex();
+    }
+    if (e.target.matches('[data-bq]')) {
+      benchQ = e.target.value.trim().toLowerCase();
+      el.panel.querySelectorAll('.bench .cxt').forEach((c) => (c.hidden = !!benchQ && !c.dataset.hay.includes(benchQ)));
     }
   });
   el.panel.addEventListener('change', (e) => {
@@ -2368,6 +2473,11 @@
     if (e.target.dataset.act === 'autobuild') {
       CW.setAuto('build', e.target.checked);
       renderPanel();
+      return;
+    }
+    if (e.target.dataset.act === 'autoup') {
+      S().auto.upgrade = e.target.checked;
+      toast(e.target.checked ? 'Auto-upgrade on: your gold goes to the best upgrade' : 'Auto-upgrade off', '');
       return;
     }
     if (e.target.dataset.act === 'sound') {
@@ -2649,36 +2759,6 @@
     if (ok) renderDeck();
     return ok;
   }
-  function openSwap(w) {
-    const st = S();
-    const team = [st.main, st.partners[0], st.partners[1]];
-    const ids = LEADERS.filter((l) => st.roster[l.id]).map((l) => l.id);
-    const role = (id) => (id === st.main ? 'Commander' : st.partners.includes(id) ? 'Partner' : CW.champs().includes(id) ? 'In the ranks' : '');
-    const rows = ids
-      .map((id) => {
-        const l = LEADER[id];
-        const r = st.roster[id];
-        const here = team[w] === id;
-        const tag = role(id);
-        const hay = (l.name + ' ' + CLASSES[l.cls].name + ' ' + (l.era === NERA ? 'mystery' : ERAS[l.era].name)).toLowerCase();
-        return `<button class="pick${here ? ' sel' : ''}" data-act="place" data-id="${id}" data-w="${w}" data-hay="${esc(hay)}" ${here ? 'disabled' : ''}><img class="px" src="${CW.headURL(id)}" alt=""><span><em>${tag ? esc(tag) + ' · ' : ''}Lv ${r.lv} · ${esc(CLASSES[l.cls].name)}</em><b>${esc(l.name)}</b><small class="hint">${esc(w === 0 ? CW.attr(id, 0).name + ' +2 more' : CW.attr(id, 1).name)}</small></span></button>`;
-      })
-      .join('');
-    showModal(
-      'swap',
-      `<h2>Choose your ${w === 0 ? 'commander' : 'partner'}</h2>
-      <p class="note">${w === 0 ? 'Your commander brings all three attributes and their class bonus.' : 'A partner brings their middle attribute.'} The leader you pick steps onto the battlefield right away${team[w] ? ', taking ' + esc(short(team[w])) + "'s place" : ''}. Picking someone already on your team swaps their places.</p>
-      ${ids.length > 12 ? '<input class="swq" id="swq" type="search" placeholder="Find a leader" autocomplete="off">' : ''}
-      <div class="chooser swl">${rows}</div>
-      <div class="acts"><button class="btn ghost" data-act="close">Close</button></div>`
-    );
-  }
-  el.dlg.addEventListener('input', (e) => {
-    if (e.target.id !== 'swq') return;
-    const q = e.target.value.trim().toLowerCase();
-    for (const b of el.dlg.querySelectorAll('.swl .pick')) b.hidden = !!q && !b.dataset.hay.includes(q);
-  });
-
   function openRiftConfirm() {
     const n = CW.riftShards();
     if (!n) return;
@@ -2814,13 +2894,13 @@
     { id: 'gold', sec: 'Army', t: 'Shiny gold!', d: () => ['Shiny! Every enemy you beat drops gold.', 'Nib Nub says: spend it! Open Army and tap Recruit to get more soldiers.'], target: '[data-sc="army"]', tab: 'army', when: (st) => (st.stage >= 2 || st.stats.kills >= 12) && st.gold >= cheapestRecruit() },
     { id: 'room', sec: 'Army', t: 'Only so much room', d: () => ['Your army can only fit so many soldiers.', 'Foot soldiers take 1 space, riders take 2 and big machines take 4. Every new era gives you more room.'], target: '.capline', when: () => !el.sheet.hidden && tab === 'army' },
     { id: 'train', sec: 'Army', t: 'Recruit or train?', d: () => ['Recruit buys one more soldier. Train +1 makes every soldier of that kind stronger, and they attack a little faster too.', 'Both are good! And Auto-build always sends your best soldiers into battle.'], target: '.buys', when: (st) => !el.sheet.hidden && tab === 'army' && st.guide.seen.room },
-    { id: 'swipe', sec: 'Basics', t: 'Done looking?', d: () => ['Swipe down on this menu to put it away. Whoosh!', 'It works on every info card too: leader pages, special cards, and even on Nib Nub when he talks too much.'], when: () => !el.sheet.hidden && COARSE.matches },
+    { id: 'swipe', sec: 'Basics', t: 'Done looking?', d: () => ['Done looking? Swipe down on this menu to put it away. Whoosh!', 'It works on every info card too: leader pages, special cards, and even on Nib Nub when he talks too much.'], when: () => !el.sheet.hidden && COARSE.matches },
     { id: 'boss', sec: 'Leaders', t: 'A famous leader!', d: () => ['Ooh, a famous leader from history!', 'Beat them before the timer runs out, and they will join your side. Nib Nub is hiding behind you, just in case.'], target: '#hudBoss', when: () => B_().info.isBoss && !B_().info.mystery },
     { id: 'lose', sec: 'Basics', t: 'Oops! That is okay', d: () => ['Oops! That is okay. Nib Nub loses all the time!', 'Your army steps back to an easier stage to earn more gold. Make it stronger, and it will try again by itself.'], ev: 'defeat' },
     { id: 'council', sec: 'Leaders', t: 'War Council', d: () => ['You won! Welcome to the War Council.', 'Pick one doctrine. It is a bonus for your whole army, and it lasts until your next Time Rift.'], modal: 'council', when: (st) => !!st.council && modalKind === 'council' },
     { id: 'special', sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture to use it. Kaboom! Press and hold the picture to read what it does.'], target: '#deck .chip.ready', when: anyReady, ev2: 'special' },
     { id: 'alone', sec: 'Leaders', t: 'All alone!', d: () => ['Look! The enemy leader has no soldiers left. They are all alone.', 'Now every hit on them fills your special meters, and the meters keep charging by themselves. See the bars shimmer and the little + signs?', 'When a picture glows, tap it and use that special. Bonk!'], target: '#deck', when: () => CW.bossAlone() && el.sheet.hidden },
-    { id: 'team', sec: 'Leaders', t: 'Your team', d: () => ['You lead with one commander and two helpers called partners.', 'Open Team to swap them. The commander gives the biggest bonus.'], target: '[data-sc="command"]', tab: 'command', when: (st) => Object.keys(st.roster).length > 3 },
+    { id: 'team', sec: 'Leaders', t: 'Your team', d: () => ['You lead with one commander and two helpers called partners.', 'To change them, open Team, tap a leader, then tap the spot you want them in. The commander gives the biggest bonus.'], target: '[data-sc="command"]', tab: 'command', when: (st) => Object.keys(st.roster).length > 3 },
     { id: 'position', sec: 'Leaders', t: 'Front or back?', d: () => ['Some leaders are fighters. They love the front!', "Some are thinkers. They like to stay behind the army. In Team, a star shows each leader's best place."], target: '[data-sc="command"]', tab: 'command', when: (st) => st.guide.seen.team && st.stage >= 12 },
     { id: 'skills', sec: 'Army', t: 'Soldier skills', d: () => ['Soldiers can learn skills, like Sharpened or Shield Wall!', 'Open Army and tap + Equip. More slots open at level 10 and level 30.'], target: '[data-sc="army"]', tab: 'army', when: (st) => st.stage >= 9 },
     { id: 'era', sec: 'Army', t: 'Whoosh! A new era!', d: () => ['Whoosh! We travelled forward in time!', 'New soldiers are ready to recruit. They cost more, so save up your gold.'], target: '[data-sc="army"]', tab: 'army', ev: 'era' },
@@ -2965,7 +3045,7 @@
     const last = i >= ls.length - 1;
     guideEl.className = 'guide';
     guideEl._mode = '';
-    guideEl.innerHTML = `<img class="nib" src="img/nibnub.png" alt="Nib Nub"><div class="g-b"><small>Nib Nub</small><b>${esc(tip.t)}</b><p data-say></p><div class="g-acts">${last ? `<button class="btn sm" data-g="ok">Got it</button>${tip.tab ? '<button class="btn ghost sm" data-g="show">Show me</button>' : ''}` : '<button class="btn sm" data-g="next">Next</button>'}</div></div>`;
+    guideEl.innerHTML = `<img class="nib" src="img/nibnub.png" alt="Nib Nub"><div class="g-b"><small>Nib Nub</small><p data-say></p><div class="g-acts">${last ? `<button class="btn sm" data-g="ok">Got it</button>${tip.tab ? '<button class="btn ghost sm" data-g="show">Show me</button>' : ''}` : '<button class="btn sm" data-g="next">Next</button>'}</div></div>`;
     guideEl.hidden = false;
     placeGuide();
     say(guideEl.querySelector('[data-say]'), ls[i]);

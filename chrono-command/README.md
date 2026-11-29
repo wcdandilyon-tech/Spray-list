@@ -21,6 +21,13 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
 - **Build your battle line.** Your army has a capacity (30 at the start, 10 more with every era you reach). Infantry and
   ranged soldiers take 1, cavalry 2 and heavy units 4. In the **Army** tab, choose how many of the soldiers you own march
   into battle (hold + or - to repeat) and mix eras freely. **Auto-build** sends your strongest soldiers instead.
+- **Upgrading made easy.** The Army page's **Best upgrade** names the single buy that makes your side strongest for its
+  price (`CW.bestBuy` in `js/engine.js`): training a unit type that marches, recruiting one more of the best soldier of
+  a kind (scored by what it adds to the army auto-build would field, so nobody is bought to sit in reserve), or training
+  your commander (+3% army damage and health a level) or a partner. One tap buys it; hold to keep buying. Turn on
+  **Auto-upgrade** and it spends your gold that way by itself, four times a second. In the bot test, spending only on
+  Best upgrade reached stage 123 in an hour, against 94 for the hand-tuned bot. Every Recruit, Train and leader Train
+  button also repeats while held, after a short pause, so a finger that starts a scroll on one never buys anything.
 - **Big battles.** Enemy armies grow through each era from 75% to 125% of your capacity, so late battles put 300 or more
   soldiers on the field at once.
 - **Equip unit attributes.** Each unit type has attribute slots (a 2nd at level 10, a 3rd at level 30). Equip any of
@@ -38,8 +45,11 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
   assassin, Robo Hitler, an android queen, a neon shogun, a space admiral, the Archon) and, once time shatters, the Devil, Santa Claus and God.
 - **Commanders on the battlefield.** Your commander and two partners fight in the battle as full-body sprites. If one
   falls, their attributes switch off for the rest of that battle.
-- **Change your team any time.** Every leader you defeat joins your roster. Tap **Swap** on a Team card to pick any of
-  them as commander or partner, or press and hold a leader in the Codex and tap **Make commander** or **Partner instead of ...**.
+- **Change your team any time.** Every leader you defeat joins your roster. The Team page shows your three spots
+  (commander and two partners, each with a **Train** button) above the rest of your leaders: tap a leader, then the spot
+  you want them in, or a spot first and then a leader. Tapping two spots swaps them, tapping the same one again cancels,
+  and holding a picture opens that leader's page. From the Codex you can also hold a leader and tap **Make commander**
+  or **Partner instead of ...**.
   The new leader steps onto the battlefield at once, in the place and with the same share of health as the leader they
   replace (a fallen leader's replacement stays down until the next battle). Picking someone already on the team swaps
   their places.
@@ -139,7 +149,8 @@ and opens Shattered Time after about 10 to 11 hours.
 His lessons are little conversations in plain words (written so a kid can follow them), and each one plays once, the first
 time something new matters: how to strike, what gold is for, room in your army, leader battles, losing, the War Council, special moves, front
 or back, soldier skills, new eras, the Codex, Time Rifts, the end of the story, prestige and leaders in the ranks. His words
-type out as he talks, the button or bar he means glows, and **Show me** opens the right menu. A lesson counts as heard the
+type out as he talks (with no bold heading over them, so nothing is said twice; the headings only appear as the page
+names in his Guide), the button or bar he means glows, and **Show me** opens the right menu. A lesson counts as heard the
 moment he starts it, so he never repeats himself, and everything he has taught you is kept in **Nib Nub's Guide** (his face
 in the top corner). Between lessons he chats during battles in little bubbles: when a leader joins you or earns a star, at
 the start of leader battles and mystery fights, in each new era (with a joke for every era), after big specials on either

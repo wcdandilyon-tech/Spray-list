@@ -190,7 +190,7 @@
       best: 1,
       farming: false,
       farmCount: 0,
-      auto: { push: true, build: true, special: true },
+      auto: { push: true, build: true, special: true, upgrade: false },
       army: START_ARMY(),
       meter: {}, // each leader's special meter, 0-100
       pos: {}, // where each leader fights: 'front' or 'back'
@@ -272,7 +272,7 @@
     migrate(obj);
     const base = freshState(obj.main);
     S = Object.assign(base, obj);
-    S.auto = Object.assign({ push: true, build: true, special: true }, obj.auto || {});
+    S.auto = Object.assign({ push: true, build: true, special: true, upgrade: false }, obj.auto || {});
     S.meter = S.meter || {};
     S.pos = S.pos || {};
     S.champs = Array.isArray(S.champs) ? S.champs : [];
@@ -1956,6 +1956,96 @@
     return true;
   };
 
+  // ------------------------------------------------------------ the best next upgrade
+  // Every way to spend gold is scored by how much stronger it makes your side per coin, and the best one wins:
+  // training a unit type in the army (its soldiers' damage x health, attack speed included), recruiting one more of the
+  // best soldier of each kind (worth what it adds to the army auto-build would field, so no one is bought to sit in
+  // reserve), training the commander (+3% damage and health for the whole army a level) or a partner (their own
+  // strength and their special). The Upgrade button and Auto-upgrade both use it.
+  // the strength of the army auto-build would field from these soldiers (the same shares and order as CW.autoBuild)
+  function buildPower(owned, val) {
+    const cap = CW.capacity();
+    const ids = Object.keys(owned).filter((id) => UNIT[id] && UNIT[id].era <= S.eraReached && owned[id] > 0).sort((a, b) => val(b) - val(a));
+    const army = {};
+    let used = CW.champCap();
+    let P = 0;
+    const take = (id, budget) => {
+      const cp = cpCost(id);
+      const n = Math.min(owned[id] - (army[id] || 0), Math.floor(Math.min(budget, cap - used) / cp));
+      if (n <= 0) return 0;
+      army[id] = (army[id] || 0) + n;
+      used += n * cp;
+      P += n * cp * val(id);
+      return n * cp;
+    };
+    const share = { hvy: 0.2, cav: 0.15, rng: 0.25, inf: 0.4 };
+    const room = cap - used;
+    for (const role in share) {
+      let budget = Math.floor(room * share[role]);
+      for (const id of ids) if (UNIT[id].role === role && budget > 0) budget -= take(id, budget);
+    }
+    for (const id of ids) if (used < cap) take(id, cap - used);
+    return P;
+  }
+  function buyOptions() {
+    const ctx = { combo: true, pride: 0, rally: 0 };
+    const memo = {};
+    const val = (id) => (memo[id] === undefined ? (memo[id] = unitValue(id, ctx)) : memo[id]);
+    let P = 0;
+    for (const id in S.army) P += S.army[id] * cpCost(id) * val(id);
+    const out = [];
+    for (const id in S.army) {
+      const L = CW.unitLevel(id);
+      const v0 = val(id);
+      S.unitLv[id] = L + 1;
+      const v1 = unitValue(id, ctx);
+      S.unitLv[id] = L;
+      out.push({ kind: 'train', id, cost: CW.unitCost(id, 1), gain: S.army[id] * cpCost(id) * (v1 - v0) });
+    }
+    const free = CW.capacity() - CW.armyUsed();
+    const best = {};
+    for (const u of CW.unlockedUnits()) {
+      const v = val(u.id);
+      if (!best[u.role] || v > best[u.role].v) best[u.role] = { id: u.id, v };
+    }
+    // one more soldier is only worth what it adds to the army that actually marches
+    const P0 = S.auto.build ? buildPower(S.owned, val) : P;
+    for (const role in best) {
+      const { id, v } = best[role];
+      const cp = cpCost(id);
+      let gain;
+      if (S.auto.build) {
+        const more = Object.assign({}, S.owned);
+        more[id] = (more[id] || 0) + 1;
+        gain = buildPower(more, val) - P0;
+      } else gain = free >= cp ? cp * v : 0;
+      if (gain > 0) out.push({ kind: 'recruit', id, cost: CW.recruitCost(id, 1), gain });
+    }
+    const lead = mods().lead;
+    commandIds().forEach((lid, i) => out.push({ kind: 'leader', id: lid, cost: CW.trainCost(lid), gain: P * (i === 0 ? 0.06 / (1 + lead) : 0.008) }));
+    return out.filter((o) => o.gain > 0 && isFinite(o.cost) && o.cost > 0);
+  }
+  CW.bestBuy = function () {
+    let best = null;
+    for (const o of buyOptions()) if (!best || o.gain / o.cost > best.gain / best.cost) best = o;
+    return best;
+  };
+  CW.buyBest = function () {
+    const b = CW.bestBuy();
+    if (!b || b.cost > S.gold) return false;
+    if (b.kind === 'train') return CW.buyUnit(b.id, 1);
+    if (b.kind === 'recruit') return CW.recruit(b.id, 1);
+    return CW.train(b.id);
+  };
+  // Auto-upgrade: four times a second, spend gold on the best upgrade until the next one costs more than you have
+  // (each pick takes about a tenth of a millisecond, so even a big pile of gold is spent within a few seconds)
+  let upT = 0;
+  function autoUpgrade(dt) {
+    if (!S.auto.upgrade || (upT -= dt) > 0) return;
+    upT = 0.25;
+    for (let k = 0; k < 60 && CW.buyBest(); k++);
+  }
+
   // ------------------------------------------------------------ war council
   // each of the three offers rolls its rarity first (CW.RARITY_ODDS: common 58%, rare 28%, epic 10%, mythical 3%,
   // divine 1%), then one doctrine of that tier you can still take; a tier with none left falls to the nearest one below
@@ -2115,6 +2205,7 @@
     while (t > 0) {
       const d = Math.min(h, t);
       step(d);
+      autoUpgrade(d);
       t -= d;
     }
     if (B.fx.length > 600) B.fx.splice(0, B.fx.length - 600);
