@@ -15,6 +15,7 @@
   let tab = 'army';
   let modalKind = null;
   let picker = null;
+  let cArm = null; // a War Council team spot tapped once, waiting for the second tap
   let lastSig = '';
   let deckSig = '';
 
@@ -1533,7 +1534,7 @@
   // ------------------------------------------------------------ HUD + deck
   const el = {
     gold: $('#gold'), gps: $('#gps'), shards: $('#shards'), era: $('#eraName'), year: $('#year'), stage: $('#stage'),
-    nextImg: $('#nextImg'), nextBar: $('#nextBar'), nextTxt: $('#nextTxt'), challenge: $('#btnChallenge'), council: $('#btnCouncil'),
+    nextImg: $('#nextImg'), nextBar: $('#nextBar'), nextTxt: $('#nextTxt'), challenge: $('#btnChallenge'), council: $('#btnCouncil'), controls: document.querySelector('.dock .controls'),
     deck: $('#deck'), panel: $('#panel'), sheet: $('#sheet'), sheetTitle: $('#sheetTitle'), shortcuts: $('#shortcuts'), modal: $('#modal'), dlg: $('#dlg'),
   };
   $('#icoGold').src = CW.icon('coin');
@@ -1586,10 +1587,15 @@
     const pw = 'calc((100% - 4px) * ' + prog.toFixed(3) + ')';
     if (el.nextBar._w !== pw) el.nextBar.style.width = el.nextBar._w = pw;
     setText(el.nextTxt, info.isBoss ? 'VS ' + bname : bname + ' in ' + left + (left === 1 ? ' stage' : ' stages'));
-    setHidden(el.challenge, !st.farming);
-    if (st.farming) setText(el.challenge, 'Challenge ' + bname);
+    // on a phone the dock is one row: the buttons get short names, the next-leader tracker steps aside while one is up,
+    // and a waiting War Council comes before Challenge, so nothing is squeezed or cut off
+    const phone = innerWidth <= 600;
+    setHidden(el.challenge, !st.farming || (phone && !!st.council));
+    if (st.farming) setText(el.challenge, phone ? 'Challenge' : 'Challenge ' + bname);
     setHidden(el.council, !st.council);
-    if (st.council) setText(el.council, st.council.picks ? 'War Council (' + st.council.picks + ')' : 'War Council');
+    if (st.council) setText(el.council, (phone ? 'Council' : 'War Council') + (st.council.picks ? ' (' + st.council.picks + ')' : ''));
+    const busy = !!st.council || !!st.farming;
+    if (el.controls._busy !== busy) el.controls.classList.toggle('busy', (el.controls._busy = busy));
     const sig = [st.main, st.partners.join(','), [st.main].concat(st.partners).map((id) => st.roster[id].lv + ':' + st.roster[id].stars + ':' + CW.equippedIndex(id)).join(',')].join('|');
     if (sig !== deckSig) renderDeck();
   }
@@ -2500,6 +2506,7 @@
     el.dlg.scrollTop = 0; // every dialog opens at its top, whatever the last one was scrolled to
     el.modal.classList.toggle('stuck', kind === 'start' || kind === 'story');
     el.modal.hidden = false;
+    guideTick(0); // Nib Nub makes way (or moves up above it) at once, never a moment on top of a dialog
     const f = el.dlg.querySelector('button');
     if (f && kind !== 'council') f.focus({ preventScroll: true });
   }
@@ -2567,8 +2574,18 @@
     } else if (act === 'reroll') {
       CW.councilReroll();
       renderCouncil();
-    } else if (act === 'pickcmd') {
-      picker = picker && picker.type === 'cmd' && picker.w === +b.dataset.w ? null : { type: 'cmd', w: +b.dataset.w };
+    } else if (act === 'cslot') {
+      // the first tap arms the spot, a second tap on it (quick, as a double-tap, or a moment later) makes the move
+      const c = S().council;
+      const w = +b.dataset.w;
+      const now = performance.now();
+      if (c && cArm && cArm.w === w && cArm.lid === c.lid && now - cArm.t < 2500) {
+        cArm = null;
+        if (placeLeader(c.lid, w)) {
+          SFX.play('buy');
+          toast(`${short(c.lid)} is your ${w === 0 ? 'commander' : 'partner'} now`, '');
+        } else toast('Your commander spot always needs a leader', 'red');
+      } else if (c) cArm = { w, lid: c.lid, t: now };
       renderCouncil();
     } else if (act === 'equip') {
       if (CW.equip(b.dataset.id, +b.dataset.i, b.dataset.a || null)) SFX.play('buy');
@@ -2578,10 +2595,6 @@
       if (CW.setChamp(b.dataset.id, true)) SFX.play('buy');
       closeModal();
       renderPanel();
-    } else if (act === 'setlead') {
-      placeLeader(b.dataset.id, picker.w);
-      picker = null;
-      renderCouncil();
     } else if (act === 'place') {
       const id = b.dataset.id;
       if (placeLeader(id, +b.dataset.w)) SFX.play('buy');
@@ -2656,6 +2669,7 @@
     el.modal.hidden = false;
     renderCouncil();
     el.dlg.scrollTop = 0;
+    guideTick(0);
   }
   function renderCouncil() {
     const st = S();
@@ -2672,32 +2686,30 @@
           })
           .join('')}</div><p><button class="btn ghost" data-act="reroll" ${CW.rerollCost() > st.gold ? 'disabled' : ''}>Redraw · ${fmt(CW.rerollCost())} gold</button></p>`
       : '';
+    // your team: double-tap a spot (or tap it twice) to put the leader you just beat there; if they're already on the
+    // team, the two swap places. Anything else is done in the Team tab.
     const cmd = [st.main, st.partners[0], st.partners[1]];
     const cmdLabel = ['Commander', 'Partner 1', 'Partner 2'];
+    const nm = esc(short(c.lid));
+    const onTeam = cmd.includes(c.lid);
     const cmdRow = cmd
       .map((id, w) => {
-        const sel = picker && picker.type === 'cmd' && picker.w === w;
-        if (!id) return `<button class="pick ${sel ? 'sel' : ''}" data-act="pickcmd" data-w="${w}"><span></span><span><em>${cmdLabel[w]}</em><b>Empty</b></span></button>`;
+        const armed = cArm && cArm.w === w && cArm.lid === c.lid;
+        const here = id === c.lid;
+        const tag = here ? '<span class="newtag">New</span>' : '';
+        const how = here ? '' : armed ? `<small class="hint arm">Tap again to put ${nm} here</small>` : '';
+        if (!id) return `<button class="pick${armed ? ' armed' : ''}" data-act="cslot" data-w="${w}"><span></span><span><em>${cmdLabel[w]}</em><b>Empty</b>${how}</span></button>`;
         const l = LEADER[id];
         const sk = w === 0 ? l.skills[0].n + ' +2 more' : l.skills[1].n;
-        return `<button class="pick ${sel ? 'sel' : ''}" data-act="pickcmd" data-w="${w}"><img class="px" src="${CW.headURL(id)}" alt=""><span><em>${cmdLabel[w]}</em><b>${esc(l.name)}</b><small class="hint">${esc(sk)}</small></span></button>`;
+        return `<button class="pick${armed ? ' armed' : ''}${here ? ' isnew' : ''}" data-act="cslot" data-w="${w}"${here ? ' disabled' : ''}><img class="px" src="${CW.headURL(id)}" alt=""><span><em>${cmdLabel[w]}${tag}</em><b>${esc(l.name)}</b>${how || `<small class="hint">${esc(sk)}</small>`}</span></button>`;
       })
       .join('');
-    let chooser = '';
-    if (picker && picker.type === 'cmd') {
-      chooser = `<div class="chooser">${Object.keys(st.roster)
-        .map((id) => {
-          const l = LEADER[id];
-          const rr = st.roster[id];
-          return `<button class="pick" data-act="setlead" data-id="${id}" title="${esc(l.skills[0].n + ': ' + CW.attrText(id, 0))}"><img class="px por" src="${CW.headURL(id)}" alt=""><span><em>${picker.w === 0 ? esc(l.skills[0].n) : esc(l.skills[1].n)}</em><b>${esc(l.name)}</b></span></button>`;
-        })
-        .join('')}</div>`;
-    }
-    const cmdChooser = picker && picker.type === 'cmd' ? chooser : '';
+    const cmdNote = onTeam
+      ? `${nm} is on your team. Double-tap another spot to swap them with that leader.`
+      : `Double-tap a spot to put ${nm} there.`;
     el.dlg.innerHTML = `<div class="lead" style="grid-template-columns:auto minmax(0,1fr)"><img class="px" src="${CW.portraitURL(c.lid)}" alt=""><div class="who"><h2>War Council</h2><small>${esc(lead)}</small></div></div>
       ${c.picks ? `<h3>Pick a doctrine${c.picks > 1 ? ' · ' + c.picks + ' left' : ''}</h3>${tierOdds()}${docs}` : ''}
-      <h3>Leaders</h3><div class="cmdrow">${cmdRow}</div>${cmdChooser}
-      <p class="note">Build your army any time in the Army tab.</p>
+      <h3>Your team</h3><p class="note cnote">${cmdNote} Anything else: the Team tab.</p><div class="cmdrow">${cmdRow}</div>
       <div class="acts">${c.picks ? '<button class="btn ghost" data-act="later">Decide later</button>' : '<button class="btn" data-act="close">Back to battle</button>'}</div>`;
     const sig = c.picks ? c.offers.join(',') : '';
     if (sig && sig !== offerSig) {
@@ -2911,7 +2923,7 @@
     { id: 'lose', sec: 'Basics', t: 'Oops! That is okay', d: () => ['Oops! That is okay. Nib Nub loses all the time!', 'Your army steps back to an easier stage to earn more gold. Make it stronger, and it will try again by itself.'], ev: 'defeat' },
     { id: 'tap', live: true, sec: 'Basics', t: 'Bonk them from the sky!', d: () => ['Nib Nub has a secret weapon for you! From now on, tap anywhere on the battlefield and a strike falls on the enemy.', 'Go on, tap! Nib Nub loves this part.'], target: '#screen', when: (st) => B_().phase === 'fight' && (!!st.guide.seen.lose || st.best >= 10), done: (st) => st.stats.taps > 0, praise: 'Bonk! Just like that. Tap whenever you want to help!' },
     { id: 'council', sec: 'Leaders', t: 'War Council', d: () => ['You won! Welcome to the War Council.', 'Pick one doctrine. It is a bonus for your whole army, and it lasts until your next Time Rift.'], modal: 'council', when: (st) => !!st.council && modalKind === 'council', praise: 'Good pick! Nib Nub would have picked that one too.' },
-    { id: 'alone', live: true, sec: 'Leaders', t: 'All alone!', d: () => ['Look! The enemy leader has no soldiers left. They are all alone.', 'Now every hit on them fills your special meters, and the meters keep charging by themselves. See the bars shimmer and the little + signs?', 'When a picture glows, tap it and use that special. Bonk!'], target: '#deck', when: () => CW.bossAlone() && el.sheet.hidden },
+    { id: 'alone', live: true, sec: 'Leaders', t: 'All alone!', d: () => ['Look! The enemy leader has no soldiers left. They are all alone.', 'Now every hit on them fills your special meters, and the meters keep charging by themselves. See the bars shimmer and the little + signs?', 'When a picture glows, tap it and use that special. Bonk!'], target: '#deck', when: () => CW.bossAlone() && el.sheet.hidden, done: () => !CW.bossAlone(), praise: () => (B_().boss && !B_().boss.alive ? 'Got them! Nib Nub knew you could do it.' : '') },
     { id: 'team', sec: 'Leaders', t: 'Your team', d: () => ['You lead with one commander and two helpers called partners.', 'To change them, open Team, tap a leader, then tap the spot you want them in. The commander gives the biggest bonus.'], target: '[data-sc="command"]', tab: 'command', when: (st) => Object.keys(st.roster).length > 3 },
     { id: 'position', sec: 'Leaders', t: 'Front or back?', d: () => ['Some leaders are fighters. They love the front!', "Some are thinkers. They like to stay behind the army. In Team, a star shows each leader's best place."], target: '[data-sc="command"]', tab: 'command', when: (st) => st.guide.seen.team && st.stage >= 12 },
     { id: 'skills', sec: 'Army', t: 'Soldier skills', d: () => ['Soldiers can learn skills, like Sharpened or Shield Wall!', 'Open Army and tap + Equip. More slots open at level 10 and level 30.'], target: '[data-sc="army"]', tab: 'army', when: (st) => st.stage >= 9 },
@@ -3097,11 +3109,13 @@
   // a lesson whose job is done (you struck, used the special, picked a doctrine) ends with a short happy line instead of
   // vanishing mid-sentence
   function praise(tip) {
+    const text = typeof tip.praise === 'function' ? tip.praise() : tip.praise;
+    if (!text) return stopTalking();
     finishSay(guideEl);
     unlight();
     gWait = 6;
-    showChat(tip.praise, true);
-    gHide = Math.max(3.2, tip.praise.length / 16 + 1.5);
+    showChat(text, true);
+    gHide = Math.max(3.2, text.length / 16 + 1.5);
   }
   // while his bubble is over the battle, pop-ups move up above it
   let nibUpOn = false;
@@ -3212,6 +3226,11 @@
       if (tip && !lessonsOn()) return stopTalking();
       if (gCur.chat && !chatOn() && !gCur.force) return stopTalking();
       // a dialog that isn't his moves him out of the way: a chat ends, a lesson waits for it to close
+      // a line he is in the middle of when the War Council opens moves up above the council and finishes there
+      if (gCur.chat && !gCur.modal && modalKind === 'council') {
+        gCur.modal = 'council';
+        gHide = Math.max(gHide, 2.5);
+      }
       const gm = (tip && tip.modal) || gCur.modal;
       if ((gm && modalKind !== gm) || (!gm && modalKind)) {
         if (tip && !gm) {
@@ -3225,6 +3244,13 @@
           return;
         }
         if (tip && tip.praise && !modalKind) return praise(tip);
+        if (gCur.chat && gm && !modalKind) {
+          // his line about the council (a Divine on the table) carries on over the battle once you close it
+          gCur.modal = null;
+          gHide = Math.max(gHide, 2.5);
+          placeGuide();
+          return;
+        }
         return stopTalking();
       }
       if (gCur.paused) {
@@ -3233,6 +3259,7 @@
       }
       // you did what the lesson asked: he finishes the line he is on, then says well done
       if (tip && (gCur.did || (tip.done && tip.done(st)))) {
+        // (a lesson about the fight that ended - the lone leader beaten - also closes this way)
         if (saying.has(guideEl)) return;
         gCur.didT = (gCur.didT || 0) + dt;
         if (gCur.didT < 0.9) return;
@@ -3565,7 +3592,7 @@
   swipeAway(el.spop, closeSpecials);
   swipeAway(peekEl, unpeek);
   swipeAway(guideEl, stopTalking, () => !!gCur);
-  CW.ui = { save, toast, openCouncil, tips: () => TIPS.map((t) => t.id) };
+  CW.ui = { save, toast, openCouncil, tips: () => TIPS.map((t) => t.id), say: (text) => showChat(text) };
   const hot = window.claude && window.claude.hot;
   try {
     if (hot && hot.snapshot) hot.snapshot(() => (started ? { save: CW.serialize() } : {}));

@@ -88,8 +88,10 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
   Your commander brings all three plus a class bonus; each of your two partners brings one. The full list of leaders with
   every attribute and special is in [LEADERS.md](LEADERS.md).
 - **War Council.** After every leader battle you draw a **random doctrine** (44 army-management bonuses such as
-  Conscription for more army capacity, Supply Lines, Combined Arms, Cavalry School, Field Hospitals). You can also
-  reassign your commander and partners there. Doctrines come in **five rarity tiers**, each rarer and stronger than the
+  Conscription for more army capacity, Supply Lines, Combined Arms, Cavalry School, Field Hospitals). Under **Your
+  team**, double-tap the Commander, Partner 1 or Partner 2 spot to put the leader you just beat there (tapping once
+  arms the spot and says "Tap again"; a second tap within 2.5 seconds makes the move). If they are already on your
+  team, the two leaders swap places. Everything else about the team is done in the Team tab. Doctrines come in **five rarity tiers**, each rarer and stronger than the
   last: each of the three offers rolls its tier first, then a doctrine of that tier you can still take.
 
   | Tier | Chance per offer | Doctrines | Examples |
@@ -164,9 +166,13 @@ a recorded first three minutes this cut the special-move banners from 13 to 7 an
 **No cut-offs, nothing on top of anything else:** when you do what a lesson asks (strike, use a special, pick a
 doctrine) he finishes the line he is on and ends with a short well done ("Bonk! Just like that.") instead of vanishing
 mid-sentence; a dialog opened in the middle of a lesson only pauses it, and he carries on from the same line once it
-closes. Only one banner shows at a time: a Stage, Victory or opponent banner clears the special-move banner, and no
+closes; a line he is in the middle of when the War Council opens (his intro for a leader battle that ends quickly)
+moves up above the council and finishes there, and his Divine reaction carries on over the battle if you close the
+council first. Only one banner shows at a time: a Stage, Victory or opponent banner clears the special-move banner, and no
 banner shows under a dialog or while he teaches over the battle. His lessons and chatter wait for banners to clear,
-pop-ups move up above his bubble, every dialog opens scrolled to its top, and on short (landscape) screens the War
+pop-ups move up above his bubble, every dialog opens scrolled to its top, on a phone the dock's War Council and
+Challenge buttons use short names and the next-leader tracker steps aside while one shows (a waiting council comes
+before Challenge), so nothing in the dock is squeezed or cut off, and on short (landscape) screens the War
 Council shrinks and scrolls to make room for him above it. A recorded six minutes of a new player on an upright phone,
 a phone on its side and a desktop showed no overlapping text and no lines cut short.
 A lesson counts as heard the
