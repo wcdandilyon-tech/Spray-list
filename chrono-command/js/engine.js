@@ -1586,7 +1586,7 @@
     for (const lid of commandIds()) {
       if (CW.meter(lid) >= CW.special(lid).cost && heroAlive(lid)) {
         B.fullT[lid] = (B.fullT[lid] || 0) + dt;
-        if (S.auto.special && B.fullT[lid] >= 4) CW.useSpecial(lid);
+        if (S.auto.special && !CW.autoHold && B.fullT[lid] >= 4) CW.useSpecial(lid); // autoHold: the UI's guide hasn't taught specials yet
       } else B.fullT[lid] = 0;
     }
     if (B.boss && B.boss.alive && B.bossMeter >= 100) {

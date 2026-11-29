@@ -32,6 +32,9 @@ img.px,canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .app{position:fixed;inset:0;overflow:hidden;background:#000}
 .screen{position:absolute;inset:0;background:#000;overflow:hidden;cursor:crosshair;touch-action:manipulation;user-select:none;-webkit-user-select:none;container-type:size}
 .screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+/* the battle waits while Nib Nub teaches: the field dims a little so his bubble is the one thing to look at */
+.screen::after{content:"";position:absolute;inset:0;background:rgba(4,6,5,.34);opacity:0;transition:opacity .35s;pointer-events:none}
+body.nibhold .screen::after{opacity:1}
 .top{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:flex-start;justify-content:space-between;gap:6px 12px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) 18px max(12px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(8,10,9,.78),rgba(8,10,9,.45) 60%,rgba(8,10,9,0));pointer-events:none}
 .top>*{pointer-events:auto}
 .tl{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;min-width:0}

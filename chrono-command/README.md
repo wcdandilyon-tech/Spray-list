@@ -150,7 +150,17 @@ His lessons are little conversations in plain words (written so a kid can follow
 time something new matters: how to strike, what gold is for, room in your army, leader battles, losing, the War Council, special moves, front
 or back, soldier skills, new eras, the Codex, Time Rifts, the end of the story, prestige and leaders in the ranks. His words
 type out as he talks (with no bold heading over them, so nothing is said twice; the headings only appear as the page
-names in his Guide), the button or bar he means glows, and **Show me** opens the right menu. A lesson counts as heard the
+names in his Guide), the button or bar he means glows, and **Show me** opens the right menu.
+**One thing at a time:** while he teaches, the battle waits (the field dims a little and taps don't strike) and picks up
+again when you tap **Got it**; the War Council, a leader's page and other dialogs pause it too. Lessons about something
+happening right now (striking, using a special, a lone enemy leader) let the fighting run, but even they hold the end of
+a stage, so a Victory or Stage banner never lands under his words. Lessons start only mid-fight, there are about 6
+seconds of play after each one before the next, and his chatter waits for a quiet moment in a fight (the news that a
+leader has joined you comes after the War Council, not underneath it). Auto specials wait until he has shown you how
+specials work, and never fire while he is teaching; the specials lesson comes as soon as the first special is ready. In
+a recorded first three minutes this cut the special-move banners from 13 to 7 and the pop-ups from 6 to none (the
+"is down" pop-ups are gone: the leader's picture greys out instead), with nothing landing on top of anything else.
+A lesson counts as heard the
 moment he starts it, so he never repeats himself, and everything he has taught you is kept in **Nib Nub's Guide** (his face
 in the top corner). Between lessons he chats during battles in little bubbles: when a leader joins you or earns a star, at
 the start of leader battles and mystery fights, in each new era (with a joke for every era), after big specials on either

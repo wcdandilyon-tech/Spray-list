@@ -670,8 +670,6 @@
           const c = chest(q);
           burst(c.x, c.y, 6, '#7dffb0', 'up');
         }
-      } else if (e.k === 'herofall') {
-        if (!e.champ) toast(short(e.lid) + ' is down', 'red');
       } else if (e.k === 'special') {
         showSpecial(e, B);
         const C = CW.CUSTOM[e.lid];
@@ -1498,6 +1496,7 @@
   screenEl.addEventListener('pointerdown', (e) => {
     SFX.ensure();
     if (!el.spop.hidden) return closeSpecials();
+    if (holdBattle()) return;
     const now = performance.now();
     if (now - lastTap < 60) return;
     lastTap = now;
@@ -2519,7 +2518,7 @@
     if (e.key === ' ' && !e.target.closest('button')) {
       e.preventDefault();
       SFX.ensure();
-      if (CW.tap()) SFX.play('tap');
+      if (!holdBattle() && CW.tap()) SFX.play('tap');
     }
   });
 
@@ -2835,6 +2834,7 @@
   window.addEventListener('pagehide', save);
 
   let lastT = performance.now();
+  let dimmed = false;
   let hudT = 0;
   let panelT = 0;
   let guideT = 0;
@@ -2843,7 +2843,9 @@
     const dt = Math.min(0.25, Math.max(0, (now - lastT) / 1000));
     lastT = now;
     try {
-      if (modalKind !== 'story') CW.advance(dt);
+      if (!holdBattle()) CW.advance(dt);
+      const dim = lessonHold();
+      if (dim !== dimmed) document.body.classList.toggle('nibhold', (dimmed = dim));
       const B = CW.battle();
       if (fieldVisible) {
         consumeFx();
@@ -2889,17 +2891,17 @@
   const COARSE = matchMedia('(pointer: coarse)');
   const TIPS = [
     { id: 'welcome', sec: 'Basics', t: 'Hello, Commander!', d: () => ['Greetings, Commander! I am Nib Nub. I come from a planet very, very far away.', 'My spaceship got lost in time, so now Nib Nub travels with you. I will do my best to help!', 'Here is the big secret: your army fights all by itself. Your job is to make it stronger.'], when: () => true },
-    { id: 'tap', sec: 'Basics', t: 'Bonk them from the sky!', d: () => ['Want to help in the fight? Tap anywhere on the battlefield and a strike falls on the enemy.', 'Go on, tap! Nib Nub loves this part.'], target: '#screen', when: () => B_().phase === 'fight', done: (st) => st.stats.taps > 0 },
+    { id: 'tap', live: true, sec: 'Basics', t: 'Bonk them from the sky!', d: () => ['Want to help in the fight? Tap anywhere on the battlefield and a strike falls on the enemy.', 'Go on, tap! Nib Nub loves this part.'], target: '#screen', when: () => B_().phase === 'fight', done: (st) => st.stats.taps > 0 },
+    { id: 'special', live: true, sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture to use it. Kaboom! Press and hold the picture to read what it does.'], target: '#deck .chip.ready', when: anyReady, ev2: 'special' },
+    { id: 'boss', sec: 'Leaders', t: 'A famous leader!', d: () => ['Ooh, a famous leader from history!', 'Beat them before the timer runs out, and they will join your side. Nib Nub is hiding behind you, just in case.'], target: '#hudBoss', when: () => B_().info.isBoss && !B_().info.mystery },
     { id: 'bars', sec: 'Basics', t: 'Who is winning?', d: () => ['See the bar at the top? Blue is your army. Red is the enemy.', 'Beat all the red ones to win the stage. Easy peasy!'], target: '.ov-l', when: (st) => st.stage >= 2 },
     { id: 'gold', sec: 'Army', t: 'Shiny gold!', d: () => ['Shiny! Every enemy you beat drops gold.', 'Nib Nub says: spend it! Open Army and tap Recruit to get more soldiers.'], target: '[data-sc="army"]', tab: 'army', when: (st) => (st.stage >= 2 || st.stats.kills >= 12) && st.gold >= cheapestRecruit() },
     { id: 'room', sec: 'Army', t: 'Only so much room', d: () => ['Your army can only fit so many soldiers.', 'Foot soldiers take 1 space, riders take 2 and big machines take 4. Every new era gives you more room.'], target: '.capline', when: () => !el.sheet.hidden && tab === 'army' },
     { id: 'train', sec: 'Army', t: 'Recruit or train?', d: () => ['Recruit buys one more soldier. Train +1 makes every soldier of that kind stronger, and they attack a little faster too.', 'Both are good! And Auto-build always sends your best soldiers into battle.'], target: '.buys', when: (st) => !el.sheet.hidden && tab === 'army' && st.guide.seen.room },
     { id: 'swipe', sec: 'Basics', t: 'Done looking?', d: () => ['Done looking? Swipe down on this menu to put it away. Whoosh!', 'It works on every info card too: leader pages, special cards, and even on Nib Nub when he talks too much.'], when: () => !el.sheet.hidden && COARSE.matches },
-    { id: 'boss', sec: 'Leaders', t: 'A famous leader!', d: () => ['Ooh, a famous leader from history!', 'Beat them before the timer runs out, and they will join your side. Nib Nub is hiding behind you, just in case.'], target: '#hudBoss', when: () => B_().info.isBoss && !B_().info.mystery },
     { id: 'lose', sec: 'Basics', t: 'Oops! That is okay', d: () => ['Oops! That is okay. Nib Nub loses all the time!', 'Your army steps back to an easier stage to earn more gold. Make it stronger, and it will try again by itself.'], ev: 'defeat' },
     { id: 'council', sec: 'Leaders', t: 'War Council', d: () => ['You won! Welcome to the War Council.', 'Pick one doctrine. It is a bonus for your whole army, and it lasts until your next Time Rift.'], modal: 'council', when: (st) => !!st.council && modalKind === 'council' },
-    { id: 'special', sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture to use it. Kaboom! Press and hold the picture to read what it does.'], target: '#deck .chip.ready', when: anyReady, ev2: 'special' },
-    { id: 'alone', sec: 'Leaders', t: 'All alone!', d: () => ['Look! The enemy leader has no soldiers left. They are all alone.', 'Now every hit on them fills your special meters, and the meters keep charging by themselves. See the bars shimmer and the little + signs?', 'When a picture glows, tap it and use that special. Bonk!'], target: '#deck', when: () => CW.bossAlone() && el.sheet.hidden },
+    { id: 'alone', live: true, sec: 'Leaders', t: 'All alone!', d: () => ['Look! The enemy leader has no soldiers left. They are all alone.', 'Now every hit on them fills your special meters, and the meters keep charging by themselves. See the bars shimmer and the little + signs?', 'When a picture glows, tap it and use that special. Bonk!'], target: '#deck', when: () => CW.bossAlone() && el.sheet.hidden },
     { id: 'team', sec: 'Leaders', t: 'Your team', d: () => ['You lead with one commander and two helpers called partners.', 'To change them, open Team, tap a leader, then tap the spot you want them in. The commander gives the biggest bonus.'], target: '[data-sc="command"]', tab: 'command', when: (st) => Object.keys(st.roster).length > 3 },
     { id: 'position', sec: 'Leaders', t: 'Front or back?', d: () => ['Some leaders are fighters. They love the front!', "Some are thinkers. They like to stay behind the army. In Team, a star shows each leader's best place."], target: '[data-sc="command"]', tab: 'command', when: (st) => st.guide.seen.team && st.stage >= 12 },
     { id: 'skills', sec: 'Army', t: 'Soldier skills', d: () => ['Soldiers can learn skills, like Sharpened or Shield Wall!', 'Open Army and tap + Equip. More slots open at level 10 and level 30.'], target: '[data-sc="army"]', tab: 'army', when: (st) => st.stage >= 9 },
@@ -3084,8 +3086,9 @@
     unlight();
     if (was && was.chat) chatCool = 35;
     else {
-      gWait = 2.5;
-      chatCool = Math.max(chatCool, 10);
+      // a breather after each lesson: about half a stage of play before he says anything else
+      gWait = 6;
+      chatCool = Math.max(chatCool, 15);
     }
     if (!el.sheet.hidden && tab === 'guide') renderPanel();
   }
@@ -3147,9 +3150,20 @@
     // the newest thing wins; important news (a leader joining, a prestige) skips the wait
     chatQ = { text, important };
   }
+  // one thing at a time: while Nib Nub teaches a lesson, or a dialog (the War Council, a leader's page, the story) is
+  // open, the battle waits. Lessons about something happening right now (striking, using a special, a lone enemy
+  // leader) let the fighting carry on, but even they hold a stage's end, so a Victory never lands under his words.
+  function holdBattle() {
+    if (modalKind && modalKind !== 'start') return true;
+    return lessonHold();
+  }
+  const lessonHold = () => !!(gCur && gCur.tip && !guideEl.hidden && (!gCur.tip.live || B_().phase !== 'fight'));
   function guideTick(dt) {
     const st = S();
     if (!st || !started || !st.guide) return;
+    // a new player meets specials through Nib Nub's lesson first, so Auto specials waits until he has taught it
+    // and while he is teaching anything, no special goes off by itself to talk over him
+    CW.autoHold = lessonsOn() && (!st.guide.seen.special || !!(gCur && gCur.tip));
     const busy = !el.spop.hidden;
     if (gCur) {
       const tip = gCur.tip;
@@ -3180,6 +3194,8 @@
         if (st.guide.seen[tip.id]) continue;
         if (modalKind && tip.modal !== modalKind) continue;
         if (!modalKind && tip.modal) continue;
+        // over the battle, a lesson waits for the fighting, so it never lands on top of a Stage or Victory banner
+        if (!tip.ev && !tip.modal && el.sheet.hidden && B_().phase !== 'fight') continue;
         let ok = false;
         try {
           ok = tip.ev ? gEvents.has(tip.ev) : tip.when(st);
@@ -3189,8 +3205,8 @@
         if (ok) return showTip(tip);
       }
     }
-    // then chatter, only over the battle itself
-    if (!chatOn() || modalKind || !el.sheet.hidden) return;
+    // then chatter, only over the battle itself and only mid-fight
+    if (!chatOn() || modalKind || !el.sheet.hidden || B_().phase !== 'fight') return;
     hintT -= dt;
     if (!chatQ && hintT <= 0 && chatCool <= 0) {
       hintT = 120 + Math.random() * 90;
