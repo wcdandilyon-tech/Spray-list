@@ -10,7 +10,8 @@ Open `index.html` in any browser to play. No build step, no installs, no server 
 - **A battle simulator you watch from above.** Every stage is a real battle seen from a raised, angled camera:
   two armies of individual soldiers march in from opposite sides, pick targets, charge, shoot arrows, fire cannons
   and drop bombs. Fallen soldiers stay on the field until the battle ends. Tap or click anywhere on the field to call
-  in a strike at that spot.
+  in a strike at that spot (with Nib Nub's lessons on, this opens up after your first lost battle, when he introduces
+  it as a secret weapon; until then the field is just to watch).
 - **Buy your army with gold.** Soldiers are recruited with gold and stay yours until a Time Rift. Each unit type's price
   is set by its era, so a new era's units are expensive at first: the recruit button fills up as you save towards them.
   Each extra soldier of the same type costs 1% more. Gold also trains a unit type to higher levels. Every level makes
@@ -160,6 +161,14 @@ leader has joined you comes after the War Council, not underneath it). Auto spec
 specials work, and never fire while he is teaching; the specials lesson comes as soon as the first special is ready. In
 a recorded first three minutes this cut the special-move banners from 13 to 7 and the pop-ups from 6 to none (the
 "is down" pop-ups are gone: the leader's picture greys out instead), with nothing landing on top of anything else.
+**No cut-offs, nothing on top of anything else:** when you do what a lesson asks (strike, use a special, pick a
+doctrine) he finishes the line he is on and ends with a short well done ("Bonk! Just like that.") instead of vanishing
+mid-sentence; a dialog opened in the middle of a lesson only pauses it, and he carries on from the same line once it
+closes. Only one banner shows at a time: a Stage, Victory or opponent banner clears the special-move banner, and no
+banner shows under a dialog or while he teaches over the battle. His lessons and chatter wait for banners to clear,
+pop-ups move up above his bubble, every dialog opens scrolled to its top, and on short (landscape) screens the War
+Council shrinks and scrolls to make room for him above it. A recorded six minutes of a new player on an upright phone,
+a phone on its side and a desktop showed no overlapping text and no lines cut short.
 A lesson counts as heard the
 moment he starts it, so he never repeats himself, and everything he has taught you is kept in **Nib Nub's Guide** (his face
 in the top corner). Between lessons he chats during battles in little bubbles: when a leader joins you or earns a star, at

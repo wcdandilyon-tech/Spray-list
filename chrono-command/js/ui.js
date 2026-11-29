@@ -688,6 +688,7 @@
   let sbT = 0;
   function showSpecial(e, B) {
     const ally = e.side === 'a';
+    if (hud.banner.classList.contains('on')) hud.banner.classList.remove('on');
     setText(hud.sbT, e.name);
     setText(hud.sbS, ally ? LEADER[e.lid].name : 'Enemy ' + short(e.lid));
     setClass(hud.sb, 'sbanner on' + (ally ? '' : ' foe'));
@@ -1085,6 +1086,13 @@
       t = B.loseWhy === 'time' ? 'Out of time' : 'Retreat';
       sub = 'Regroup and grow stronger';
       c += ' lose';
+    }
+    // one banner at a time: none under a dialog or while Nib Nub teaches over the battle, and a stage, victory or
+    // opponent banner clears the special-move banner so their words never run together
+    if ((modalKind && modalKind !== 'start') || (gCur && gCur.tip && !guideEl.hidden && !guideEl._mode)) t = '';
+    if (t && sbT > 0) {
+      sbT = 0;
+      setClass(hud.sb, 'sbanner');
     }
     if (t) {
       setText(hud.bt, t);
@@ -1496,7 +1504,7 @@
   screenEl.addEventListener('pointerdown', (e) => {
     SFX.ensure();
     if (!el.spop.hidden) return closeSpecials();
-    if (holdBattle()) return;
+    if (holdBattle() || !tapOn()) return;
     const now = performance.now();
     if (now - lastTap < 60) return;
     lastTap = now;
@@ -2489,6 +2497,7 @@
   function showModal(kind, html) {
     modalKind = kind;
     el.dlg.innerHTML = html;
+    el.dlg.scrollTop = 0; // every dialog opens at its top, whatever the last one was scrolled to
     el.modal.classList.toggle('stuck', kind === 'start' || kind === 'story');
     el.modal.hidden = false;
     const f = el.dlg.querySelector('button');
@@ -2518,7 +2527,7 @@
     if (e.key === ' ' && !e.target.closest('button')) {
       e.preventDefault();
       SFX.ensure();
-      if (!holdBattle() && CW.tap()) SFX.play('tap');
+      if (!holdBattle() && tapOn() && CW.tap()) SFX.play('tap');
     }
   });
 
@@ -2646,6 +2655,7 @@
     el.modal.classList.remove('stuck');
     el.modal.hidden = false;
     renderCouncil();
+    el.dlg.scrollTop = 0;
   }
   function renderCouncil() {
     const st = S();
@@ -2891,8 +2901,7 @@
   const COARSE = matchMedia('(pointer: coarse)');
   const TIPS = [
     { id: 'welcome', sec: 'Basics', t: 'Hello, Commander!', d: () => ['Greetings, Commander! I am Nib Nub. I come from a planet very, very far away.', 'My spaceship got lost in time, so now Nib Nub travels with you. I will do my best to help!', 'Here is the big secret: your army fights all by itself. Your job is to make it stronger.'], when: () => true },
-    { id: 'tap', live: true, sec: 'Basics', t: 'Bonk them from the sky!', d: () => ['Want to help in the fight? Tap anywhere on the battlefield and a strike falls on the enemy.', 'Go on, tap! Nib Nub loves this part.'], target: '#screen', when: () => B_().phase === 'fight', done: (st) => st.stats.taps > 0 },
-    { id: 'special', live: true, sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture to use it. Kaboom! Press and hold the picture to read what it does.'], target: '#deck .chip.ready', when: anyReady, ev2: 'special' },
+    { id: 'special', live: true, sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture to use it. Kaboom! Press and hold the picture to read what it does.'], target: '#deck .chip.ready', when: anyReady, ev2: 'special', praise: 'Kaboom! You did it! Nib Nub is so proud.' },
     { id: 'boss', sec: 'Leaders', t: 'A famous leader!', d: () => ['Ooh, a famous leader from history!', 'Beat them before the timer runs out, and they will join your side. Nib Nub is hiding behind you, just in case.'], target: '#hudBoss', when: () => B_().info.isBoss && !B_().info.mystery },
     { id: 'bars', sec: 'Basics', t: 'Who is winning?', d: () => ['See the bar at the top? Blue is your army. Red is the enemy.', 'Beat all the red ones to win the stage. Easy peasy!'], target: '.ov-l', when: (st) => st.stage >= 2 },
     { id: 'gold', sec: 'Army', t: 'Shiny gold!', d: () => ['Shiny! Every enemy you beat drops gold.', 'Nib Nub says: spend it! Open Army and tap Recruit to get more soldiers.'], target: '[data-sc="army"]', tab: 'army', when: (st) => (st.stage >= 2 || st.stats.kills >= 12) && st.gold >= cheapestRecruit() },
@@ -2900,7 +2909,8 @@
     { id: 'train', sec: 'Army', t: 'Recruit or train?', d: () => ['Recruit buys one more soldier. Train +1 makes every soldier of that kind stronger, and they attack a little faster too.', 'Both are good! And Auto-build always sends your best soldiers into battle.'], target: '.buys', when: (st) => !el.sheet.hidden && tab === 'army' && st.guide.seen.room },
     { id: 'swipe', sec: 'Basics', t: 'Done looking?', d: () => ['Done looking? Swipe down on this menu to put it away. Whoosh!', 'It works on every info card too: leader pages, special cards, and even on Nib Nub when he talks too much.'], when: () => !el.sheet.hidden && COARSE.matches },
     { id: 'lose', sec: 'Basics', t: 'Oops! That is okay', d: () => ['Oops! That is okay. Nib Nub loses all the time!', 'Your army steps back to an easier stage to earn more gold. Make it stronger, and it will try again by itself.'], ev: 'defeat' },
-    { id: 'council', sec: 'Leaders', t: 'War Council', d: () => ['You won! Welcome to the War Council.', 'Pick one doctrine. It is a bonus for your whole army, and it lasts until your next Time Rift.'], modal: 'council', when: (st) => !!st.council && modalKind === 'council' },
+    { id: 'tap', live: true, sec: 'Basics', t: 'Bonk them from the sky!', d: () => ['Nib Nub has a secret weapon for you! From now on, tap anywhere on the battlefield and a strike falls on the enemy.', 'Go on, tap! Nib Nub loves this part.'], target: '#screen', when: (st) => B_().phase === 'fight' && (!!st.guide.seen.lose || st.best >= 10), done: (st) => st.stats.taps > 0, praise: 'Bonk! Just like that. Tap whenever you want to help!' },
+    { id: 'council', sec: 'Leaders', t: 'War Council', d: () => ['You won! Welcome to the War Council.', 'Pick one doctrine. It is a bonus for your whole army, and it lasts until your next Time Rift.'], modal: 'council', when: (st) => !!st.council && modalKind === 'council', praise: 'Good pick! Nib Nub would have picked that one too.' },
     { id: 'alone', live: true, sec: 'Leaders', t: 'All alone!', d: () => ['Look! The enemy leader has no soldiers left. They are all alone.', 'Now every hit on them fills your special meters, and the meters keep charging by themselves. See the bars shimmer and the little + signs?', 'When a picture glows, tap it and use that special. Bonk!'], target: '#deck', when: () => CW.bossAlone() && el.sheet.hidden },
     { id: 'team', sec: 'Leaders', t: 'Your team', d: () => ['You lead with one commander and two helpers called partners.', 'To change them, open Team, tap a leader, then tap the spot you want them in. The commander gives the biggest bonus.'], target: '[data-sc="command"]', tab: 'command', when: (st) => Object.keys(st.roster).length > 3 },
     { id: 'position', sec: 'Leaders', t: 'Front or back?', d: () => ['Some leaders are fighters. They love the front!', "Some are thinkers. They like to stay behind the army. In Team, a star shows each leader's best place."], target: '[data-sc="command"]', tab: 'command', when: (st) => st.guide.seen.team && st.stage >= 12 },
@@ -2978,6 +2988,13 @@
   };
   const chatUsed = {};
   function pick(set) {
+    if (set === 'hint' && !tapOn()) {
+      for (let k = 0; k < 6; k++) {
+        const h = pick('hint-any');
+        if (!/tap the battlefield/i.test(h)) return h;
+      }
+    }
+    if (set === 'hint-any') set = 'hint';
     const list = CHAT[set];
     const used = chatUsed[set] || (chatUsed[set] = []);
     if (used.length >= list.length) used.length = 0;
@@ -3077,7 +3094,24 @@
     say(guideEl.querySelector('[data-say]'), text);
     gHide = Math.max(5, text.length / 14 + 3);
   }
+  // a lesson whose job is done (you struck, used the special, picked a doctrine) ends with a short happy line instead of
+  // vanishing mid-sentence
+  function praise(tip) {
+    finishSay(guideEl);
+    unlight();
+    gWait = 6;
+    showChat(tip.praise, true);
+    gHide = Math.max(3.2, tip.praise.length / 16 + 1.5);
+  }
+  // while his bubble is over the battle, pop-ups move up above it
+  let nibUpOn = false;
+  function nibUp(on) {
+    if (on) document.documentElement.style.setProperty('--nibH', guideEl.offsetHeight + 'px');
+    if (on !== nibUpOn) document.body.classList.toggle('nibup', (nibUpOn = on));
+  }
   function stopTalking() {
+    nibUp(false);
+    el.modal.classList.remove('withnib');
     finishSay(guideEl);
     const was = gCur;
     gCur = null;
@@ -3115,6 +3149,8 @@
       if (mode) guideEl.classList.add(mode);
       guideEl._mode = mode;
     }
+    el.modal.classList.toggle('withnib', mode === 'inm');
+    nibUp(mode === '');
     light();
   }
   // how Nib Nub feels about you: sweet at first, smug in the middle, pompous near the end, a cheeky ally once beaten
@@ -3157,6 +3193,10 @@
     if (modalKind && modalKind !== 'start') return true;
     return lessonHold();
   }
+  // striking by tapping the battlefield opens up after the first lost battle, when Nib Nub introduces it (with his
+  // lessons off, or on a save that already knows it, it's always on)
+  const tapOn = () => !lessonsOn() || !!S().guide.seen.tap;
+  const bannerUp = () => hud.banner.classList.contains('on') || hud.sb.classList.contains('on');
   const lessonHold = () => !!(gCur && gCur.tip && !guideEl.hidden && (!gCur.tip.live || B_().phase !== 'fight'));
   function guideTick(dt) {
     const st = S();
@@ -3165,14 +3205,39 @@
     // and while he is teaching anything, no special goes off by itself to talk over him
     CW.autoHold = lessonsOn() && (!st.guide.seen.special || !!(gCur && gCur.tip));
     const busy = !el.spop.hidden;
+    const nt = !tapOn();
+    if (nt !== document.body.classList.contains('notap')) document.body.classList.toggle('notap', nt);
     if (gCur) {
       const tip = gCur.tip;
       if (tip && !lessonsOn()) return stopTalking();
       if (gCur.chat && !chatOn() && !gCur.force) return stopTalking();
-      // a dialog that isn't his moves him out of the way (lessons are already heard, so nothing repeats)
+      // a dialog that isn't his moves him out of the way: a chat ends, a lesson waits for it to close
       const gm = (tip && tip.modal) || gCur.modal;
-      if ((gm && modalKind !== gm) || (!gm && modalKind)) return stopTalking();
-      if (tip && tip.done && tip.done(st)) return stopTalking();
+      if ((gm && modalKind !== gm) || (!gm && modalKind)) {
+        if (tip && !gm) {
+          // a dialog opened over a lesson: he waits, and carries on from the same line once it closes
+          if (!gCur.paused) {
+            finishSay(guideEl);
+            guideEl.hidden = true;
+            unlight();
+            gCur.paused = true;
+          }
+          return;
+        }
+        if (tip && tip.praise && !modalKind) return praise(tip);
+        return stopTalking();
+      }
+      if (gCur.paused) {
+        gCur.paused = false;
+        return drawLesson();
+      }
+      // you did what the lesson asked: he finishes the line he is on, then says well done
+      if (tip && (gCur.did || (tip.done && tip.done(st)))) {
+        if (saying.has(guideEl)) return;
+        gCur.didT = (gCur.didT || 0) + dt;
+        if (gCur.didT < 0.9) return;
+        return tip.praise ? praise(tip) : stopTalking();
+      }
       if (gCur.chat && !gCur.force && (!el.sheet.hidden || busy)) return stopTalking();
       if (guideEl.hidden !== busy) {
         guideEl.hidden = busy;
@@ -3195,7 +3260,7 @@
         if (modalKind && tip.modal !== modalKind) continue;
         if (!modalKind && tip.modal) continue;
         // over the battle, a lesson waits for the fighting, so it never lands on top of a Stage or Victory banner
-        if (!tip.ev && !tip.modal && el.sheet.hidden && B_().phase !== 'fight') continue;
+        if (!tip.ev && !tip.modal && el.sheet.hidden && (B_().phase !== 'fight' || bannerUp())) continue;
         let ok = false;
         try {
           ok = tip.ev ? gEvents.has(tip.ev) : tip.when(st);
@@ -3206,7 +3271,7 @@
       }
     }
     // then chatter, only over the battle itself and only mid-fight
-    if (!chatOn() || modalKind || !el.sheet.hidden || B_().phase !== 'fight') return;
+    if (!chatOn() || modalKind || !el.sheet.hidden || B_().phase !== 'fight' || bannerUp()) return;
     hintT -= dt;
     if (!chatQ && hintT <= 0 && chatCool <= 0) {
       hintT = 120 + Math.random() * 90;
@@ -3267,7 +3332,10 @@
     if (B) for (const q of B.ents) if (!ents.has(q.id)) ents.set(q.id, q);
   });
   CW.on('special', (e) => {
-    if (e.side === 'a' && gCur && gCur.tip && gCur.tip.ev2 === 'special') return stopTalking();
+    if (e.side === 'a' && gCur && gCur.tip && gCur.tip.ev2 === 'special') {
+      gCur.did = true;
+      return;
+    }
     if (Math.random() > (e.side === 'a' ? 0.12 : 0.35)) return;
     chat(e.side === 'a' ? 'special' : 'foeSpecial', { lid: e.lid, sp: e.name });
   });
@@ -3327,6 +3395,7 @@
     el.modal.hidden = false;
     el.modal.classList.add('cine', 'stuck');
     storyPage();
+    el.dlg.scrollTop = 0;
     SFX.play(q.evil ? 'bosscast' : 'cast');
   }
   function storyReveal() {
