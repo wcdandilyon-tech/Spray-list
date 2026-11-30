@@ -160,7 +160,10 @@ happening right now (striking, using a special, a lone enemy leader) let the fig
 a stage, so a Victory or Stage banner never lands under his words. Lessons start only mid-fight, there are about 6
 seconds of play after each one before the next, and his chatter waits for a quiet moment in a fight (the news that a
 leader has joined you comes after the War Council, not underneath it). Auto specials wait until he has shown you how
-specials work, and never fire while he is teaching; the specials lesson comes as soon as the first special is ready. In
+specials work, and never fire while he is teaching; the specials lesson comes as soon as the first special is ready
+(while there are still enemies to hit) and holds the battle until you use it: tapping the glowing picture fires the
+special in that same stage, the fight carries on at once and he says well done, so the stage can never end before
+you get to try it. A tap between fights says why it waits ("Stage won! Save it for the next fight"). In
 a recorded first three minutes this cut the special-move banners from 13 to 7 and the pop-ups from 6 to none (the
 "is down" pop-ups are gone: the leader's picture greys out instead), with nothing landing on top of anything else.
 **No cut-offs, nothing on top of anything else:** when you do what a lesson asks (strike, use a special, pick a

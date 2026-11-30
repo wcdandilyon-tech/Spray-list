@@ -1795,7 +1795,8 @@
     const B = CW.battle();
     const sp = CW.special(lid);
     const v = Math.floor(CW.meter(lid));
-    toast(!CW.heroAlive(lid) ? short(lid) + ' is down' : !B || B.phase !== 'fight' ? 'Specials work once the fighting starts' : sp.name + ' is ' + v + '% charged', '');
+    const between = !B ? 'Specials work once the fighting starts' : B.phase === 'victory' ? 'Stage won! Save it for the next fight' : B.phase === 'defeat' ? 'Save it for the next fight' : 'Get ready: specials work once the fighting starts';
+    toast(!CW.heroAlive(lid) ? short(lid) + ' is down' : !B || B.phase !== 'fight' ? between : sp.name + ' is ' + v + '% charged', '');
     chip.classList.remove('nope');
     void chip.offsetWidth;
     chip.classList.add('nope');
@@ -2913,7 +2914,7 @@
   const COARSE = matchMedia('(pointer: coarse)');
   const TIPS = [
     { id: 'welcome', sec: 'Basics', t: 'Hello, Commander!', d: () => ['Greetings, Commander! I am Nib Nub. I come from a planet very, very far away.', 'My spaceship got lost in time, so now Nib Nub travels with you. I will do my best to help!', 'Here is the big secret: your army fights all by itself. Your job is to make it stronger.'], when: () => true },
-    { id: 'special', live: true, sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'Tap the picture to use it. Kaboom! Press and hold the picture to read what it does.'], target: '#deck .chip.ready', when: anyReady, ev2: 'special', praise: 'Kaboom! You did it! Nib Nub is so proud.' },
+    { id: 'special', sec: 'Leaders', t: 'Special move ready!', d: () => ["Look! When a leader's picture glows, their special move is ready.", 'The battle waits for you. Tap the glowing picture to use it. Kaboom! (Press and hold a picture to read what it does.)'], target: '#deck .chip.ready', when: () => anyReady() && B_().phase === 'fight' && (B_().aliveE >= 4 || !!(B_().boss && B_().boss.alive)), ev2: 'special', praise: 'Kaboom! You did it! Nib Nub is so proud.' },
     { id: 'boss', sec: 'Leaders', t: 'A famous leader!', d: () => ['Ooh, a famous leader from history!', 'Beat them before the timer runs out, and they will join your side. Nib Nub is hiding behind you, just in case.'], target: '#hudBoss', when: () => B_().info.isBoss && !B_().info.mystery },
     { id: 'bars', sec: 'Basics', t: 'Who is winning?', d: () => ['See the bar at the top? Blue is your army. Red is the enemy.', 'Beat all the red ones to win the stage. Easy peasy!'], target: '.ov-l', when: (st) => st.stage >= 2 },
     { id: 'gold', sec: 'Army', t: 'Shiny gold!', d: () => ['Shiny! Every enemy you beat drops gold.', 'Nib Nub says: spend it! Open Army and tap Recruit to get more soldiers.'], target: '[data-sc="army"]', tab: 'army', when: (st) => (st.stage >= 2 || st.stats.kills >= 12) && st.gold >= cheapestRecruit() },
@@ -3211,7 +3212,7 @@
   // lessons off, or on a save that already knows it, it's always on)
   const tapOn = () => !lessonsOn() || !!S().guide.seen.tap;
   const bannerUp = () => hud.banner.classList.contains('on') || hud.sb.classList.contains('on');
-  const lessonHold = () => !!(gCur && gCur.tip && !guideEl.hidden && (!gCur.tip.live || B_().phase !== 'fight'));
+  const lessonHold = () => !!(gCur && gCur.tip && !gCur.did && !guideEl.hidden && (!gCur.tip.live || B_().phase !== 'fight'));
   function guideTick(dt) {
     const st = S();
     if (!st || !started || !st.guide) return;
@@ -3360,7 +3361,7 @@
   });
   CW.on('special', (e) => {
     if (e.side === 'a' && gCur && gCur.tip && gCur.tip.ev2 === 'special') {
-      gCur.did = true;
+      gCur.did = true; // the battle carries on at once, with the special going off
       return;
     }
     if (Math.random() > (e.side === 'a' ? 0.12 : 0.35)) return;
